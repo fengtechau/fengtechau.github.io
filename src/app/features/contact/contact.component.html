@@ -36,7 +36,7 @@
 
       <div class="channels__grid">
         @for (channel of channels; track channel.key; let i = $index) {
-          <article class="channel ft-glass ft-edge-lit ft-scan">
+          <article class="channel ft-panel ft-panel--glass ft-edge-lit ft-scan">
             <span
               class="ft-icon-chip ft-icon-chip--{{
                 channel.tone
@@ -63,7 +63,7 @@
                   >
                     <fa-icon
                       [icon]="
-                        copiedKey() === channel.key ? icons.faCheck : icons.faCopy
+                        clipboard.isCopied(channel.key) ? icons.faCheck : icons.faCopy
                       "
                       aria-hidden="true"
                     />
@@ -95,8 +95,7 @@
 
     <div class="contact-body__aside">
       <form
-        class="enquiry ft-glass ft-edge-lit"
-        [class.is-submitted]="submitted()"
+        class="enquiry ft-panel ft-panel--glass ft-edge-lit"
         novalidate
         (submit)="$event.preventDefault(); onSubmit()"
       >
@@ -113,46 +112,65 @@
         </header>
 
         <div class="enquiry__row">
-          <label class="field">
-            <span class="field__label ft-mono">{{ 'CONTACT.F_NAME' | translate }}</span>
+          <div class="ft-field">
+            <label class="ft-label" for="enquiry-name">
+              {{ 'CONTACT.F_NAME' | translate }}
+              <span class="enquiry__required" aria-hidden="true">*</span>
+            </label>
             <input
-              class="field__input"
-              [class.is-invalid]="nameInvalid()"
+              id="enquiry-name"
+              class="ft-input"
               type="text"
               name="name"
               autocomplete="name"
+              required
               [attr.aria-invalid]="nameInvalid()"
+              [attr.aria-describedby]="nameInvalid() ? 'enquiry-name-error' : null"
               [placeholder]="'CONTACT.F_NAME_PH' | translate"
               [value]="form().name"
               (input)="setField('name', $any($event.target).value)"
             />
-          </label>
+            @if (nameInvalid()) {
+              <p id="enquiry-name-error" class="enquiry__field-error">
+                {{ 'CONTACT.ERR_NAME' | translate }}
+              </p>
+            }
+          </div>
 
-          <label class="field">
-            <span class="field__label ft-mono">{{
-              'CONTACT.F_EMAIL' | translate
-            }}</span>
+          <div class="ft-field">
+            <label class="ft-label" for="enquiry-email">
+              {{ 'CONTACT.F_EMAIL' | translate }}
+              <span class="enquiry__required" aria-hidden="true">*</span>
+            </label>
             <input
-              class="field__input"
-              [class.is-invalid]="emailInvalid()"
+              id="enquiry-email"
+              class="ft-input"
               type="email"
               name="email"
               autocomplete="email"
+              required
               [attr.aria-invalid]="emailInvalid()"
+              [attr.aria-describedby]="emailInvalid() ? 'enquiry-email-error' : null"
               [placeholder]="'CONTACT.F_EMAIL_PH' | translate"
               [value]="form().email"
               (input)="setField('email', $any($event.target).value)"
             />
-          </label>
+            @if (emailInvalid()) {
+              <p id="enquiry-email-error" class="enquiry__field-error">
+                {{ 'CONTACT.ERR_EMAIL' | translate }}
+              </p>
+            }
+          </div>
         </div>
 
         <div class="enquiry__row">
-          <label class="field">
-            <span class="field__label ft-mono">{{
-              'CONTACT.F_COMPANY' | translate
-            }}</span>
+          <div class="ft-field">
+            <label class="ft-label" for="enquiry-company">
+              {{ 'CONTACT.F_COMPANY' | translate }}
+            </label>
             <input
-              class="field__input"
+              id="enquiry-company"
+              class="ft-input"
               type="text"
               name="company"
               autocomplete="organization"
@@ -160,14 +178,15 @@
               [value]="form().company"
               (input)="setField('company', $any($event.target).value)"
             />
-          </label>
+          </div>
 
-          <label class="field">
-            <span class="field__label ft-mono">{{
-              'CONTACT.F_SERVICE' | translate
-            }}</span>
+          <div class="ft-field">
+            <label class="ft-label" for="enquiry-topic">
+              {{ 'CONTACT.F_SERVICE' | translate }}
+            </label>
             <select
-              class="field__input field__input--select"
+              id="enquiry-topic"
+              class="ft-select"
               name="topic"
               [value]="form().topic"
               (change)="setField('topic', $any($event.target).value)"
@@ -176,36 +195,77 @@
                 <option [value]="option">{{ option | translate }}</option>
               }
             </select>
-          </label>
+          </div>
         </div>
 
-        <label class="field">
-          <span class="field__label ft-mono">{{
-            'CONTACT.F_MESSAGE' | translate
-          }}</span>
+        <div class="ft-field">
+          <label class="ft-label" for="enquiry-message">
+            {{ 'CONTACT.F_MESSAGE' | translate }}
+            <span class="enquiry__required" aria-hidden="true">*</span>
+          </label>
           <textarea
-            class="field__input field__input--area"
-            [class.is-invalid]="messageInvalid()"
+            id="enquiry-message"
+            class="ft-textarea ft-textarea--plain"
             name="message"
-            rows="3"
+            rows="4"
+            required
             [attr.aria-invalid]="messageInvalid()"
+            [attr.aria-describedby]="messageInvalid() ? 'enquiry-message-error' : null"
             [placeholder]="'CONTACT.F_MESSAGE_PH' | translate"
             [value]="form().message"
             (input)="setField('message', $any($event.target).value)"
           ></textarea>
-        </label>
+          @if (messageInvalid()) {
+            <p id="enquiry-message-error" class="enquiry__field-error">
+              {{ 'CONTACT.ERR_MESSAGE' | translate }}
+            </p>
+          }
+        </div>
 
         @if (formInvalid()) {
-          <p class="enquiry__error" role="alert">
-            <fa-icon [icon]="icons.faCircleExclamation" aria-hidden="true" />
-            {{ 'CONTACT.FORM_ERROR' | translate }}
+          <p class="ft-alert ft-alert--danger" role="alert">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faCircleExclamation"
+              aria-hidden="true"
+            />
+            <span>{{ 'CONTACT.FORM_ERROR' | translate }}</span>
           </p>
         }
 
-        <button type="submit" class="ft-btn ft-btn--primary enquiry__submit">
+        <button
+          type="submit"
+          class="ft-btn ft-btn--primary ft-btn--glow enquiry__submit"
+        >
           <fa-icon [icon]="icons.faPaperPlane" aria-hidden="true" />
           {{ 'CONTACT.FORM_SUBMIT' | translate }}
         </button>
+
+        @if (sent()) {
+          <div class="ft-alert ft-alert--success" role="status">
+            <fa-icon class="ft-alert__icon" [icon]="icons.faCheck" aria-hidden="true" />
+            <div class="enquiry__sent">
+              <p class="enquiry__sent-title">
+                {{ 'CONTACT.FORM_SENT_TITLE' | translate }}
+              </p>
+              <p class="enquiry__sent-text">
+                {{ 'CONTACT.FORM_SENT_TEXT' | translate }}
+              </p>
+              <button
+                type="button"
+                class="ft-btn ft-btn--secondary ft-btn--sm ft-copy"
+                [class.is-copied]="clipboard.isCopied('enquiry')"
+                (click)="copyEnquiry()"
+              >
+                <fa-icon
+                  [icon]="clipboard.isCopied('enquiry') ? icons.faCheck : icons.faCopy"
+                  aria-hidden="true"
+                />
+                {{ 'CONTACT.COPY' | translate }}
+              </button>
+            </div>
+          </div>
+        }
 
         <p class="enquiry__note">
           <fa-icon [icon]="icons.faShieldHalved" aria-hidden="true" />
@@ -213,7 +273,7 @@
         </p>
       </form>
 
-      <aside class="prefer ft-glass">
+      <aside class="prefer ft-panel ft-panel--glass">
         <div class="prefer__icon">
           <fa-icon [icon]="icons.faComments" aria-hidden="true" />
         </div>
@@ -231,7 +291,7 @@
         </div>
       </aside>
 
-      <div class="mini-faq ft-glass ft-edge-lit">
+      <div class="mini-faq ft-panel ft-panel--glass ft-edge-lit">
         <h3 class="mini-faq__title">{{ 'CONTACT.FAQ_TITLE' | translate }}</h3>
         @for (faq of faqs; track faq.titleKey) {
           <details class="mini-faq__item">
@@ -247,7 +307,7 @@
   </div>
 </section>
 
-<section class="ft-section next-band" aria-labelledby="next-title">
+<section class="ft-section next-band ft-in" aria-labelledby="next-title">
   <div class="ft-container">
     <div class="ft-section__head">
       <p class="ft-eyebrow">
@@ -262,7 +322,7 @@
 
     <ol class="steps">
       @for (step of responseSteps; track step.titleKey; let i = $index) {
-        <li class="step ft-glass ft-reveal ft-reveal--{{ i + 1 }}">
+        <li class="step ft-panel ft-panel--glass">
           <span class="step__num ft-mono" aria-hidden="true">0{{ i + 1 }}</span>
           <h3 class="step__title">{{ step.titleKey | translate }}</h3>
           <p class="step__text">{{ step.textKey | translate }}</p>
@@ -272,7 +332,7 @@
   </div>
 </section>
 
-<section class="ft-section" aria-labelledby="topics-title">
+<section class="ft-section ft-in" aria-labelledby="topics-title">
   <div class="ft-container">
     <div class="ft-section__head">
       <p class="ft-eyebrow">
@@ -286,8 +346,8 @@
     </div>
 
     <div class="topics">
-      @for (topic of enquiryTypes; track topic.titleKey; let i = $index) {
-        <div class="topic ft-glass ft-scan ft-reveal ft-reveal--{{ i + 1 }}">
+      @for (topic of enquiryTypes; track topic.titleKey) {
+        <div class="topic ft-panel ft-panel--glass ft-scan">
           <span
             class="ft-icon-chip ft-icon-chip--{{
               topic.tone
@@ -303,7 +363,7 @@
   </div>
 </section>
 
-<section class="ft-section coverage-band" aria-labelledby="coverage-title">
+<section class="ft-section coverage-band ft-in" aria-labelledby="coverage-title">
   <div class="ft-container coverage">
     <div class="coverage__copy">
       <p class="ft-eyebrow">
@@ -316,7 +376,7 @@
       <p class="ft-section__lead">{{ 'CONTACT.COVERAGE_LEAD' | translate }}</p>
 
       <div class="coverage__stats">
-        <div class="coverage__stat ft-glass">
+        <div class="coverage__stat ft-panel ft-panel--glass">
           <span class="coverage__stat-value ft-mono">{{
             'CONTACT.COVERAGE_SLA_VALUE' | translate
           }}</span>
@@ -324,7 +384,7 @@
             'CONTACT.COVERAGE_SLA_LABEL' | translate
           }}</span>
         </div>
-        <div class="coverage__stat ft-glass">
+        <div class="coverage__stat ft-panel ft-panel--glass">
           <span class="coverage__stat-value ft-mono">{{
             'CONTACT.COVERAGE_REMOTE_VALUE' | translate
           }}</span>
@@ -335,7 +395,7 @@
       </div>
     </div>
 
-    <div class="radar ft-glass ft-edge-lit" aria-hidden="true">
+    <div class="radar ft-panel ft-panel--glass ft-edge-lit" aria-hidden="true">
       <svg
         class="radar__svg"
         viewBox="0 0 320 320"
@@ -370,14 +430,16 @@
           </circle>
         }
       </svg>
-      <div class="radar__label ft-mono">SYD · AU</div>
+      <div class="radar__label ft-mono">
+        {{ 'CONTACT.RADAR_LABEL' | translate }}
+      </div>
     </div>
   </div>
 </section>
 
-<section class="ft-section" aria-labelledby="trust-title">
+<section class="ft-section ft-in" aria-labelledby="trust-title">
   <div class="ft-container">
-    <div class="trust ft-glass ft-edge-lit">
+    <div class="trust ft-panel ft-panel--glass ft-edge-lit">
       <span class="trust__glow" aria-hidden="true"></span>
       <div class="trust__copy">
         <p class="trust__eyebrow ft-mono">{{ 'CONTACT.TRUST_EYEBROW' | translate }}</p>

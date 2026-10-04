@@ -1,0 +1,146 @@
+// Layout only — colour, radius, shadow and type all come from the global
+// design tokens, so this file stays small and theme-agnostic.
+
+.image-tool__alert-text {
+  margin: 0;
+}
+
+.image-tool__spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.image-tool__drop {
+  width: 100%;
+  font-family: inherit;
+  font-size: var(--ft-text-sm);
+  line-height: var(--ft-leading-snug);
+}
+
+.image-tool__drop--compact {
+  padding: var(--ft-space-3);
+}
+
+.image-tool__drop-icon {
+  font-size: 1.5rem;
+}
+
+.image-tool__drop-title {
+  color: var(--ft-text);
+  font-size: var(--ft-text-base);
+  font-weight: 650;
+}
+
+.image-tool__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-3);
+}
+
+.image-tool__file-text {
+  flex: 1 1 12ch;
+  min-width: 0;
+}
+
+.image-tool__name {
+  margin: 0;
+  font-size: var(--ft-text-sm);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.image-tool__file-text .ft-hint {
+  margin: 2px 0 0;
+}
+
+.image-tool__thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-surface-sunken);
+  object-fit: contain;
+}
+
+.image-tool__file-input {
+  display: none;
+}
+
+.image-tool__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.image-tool__result {
+  display: block;
+}
+
+.image-tool__filename {
+  overflow-wrap: anywhere;
+}
+
+.image-tool__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ft-space-2);
+  padding: var(--ft-space-5) var(--ft-space-3);
+  border: 1px dashed var(--ft-border-strong);
+  border-radius: var(--ft-radius-md);
+  text-align: center;
+}
+
+.image-tool__empty-icon {
+  color: var(--ft-text-muted);
+  font-size: 1.4rem;
+}
+
+.image-tool__empty-title {
+  margin: 0;
+  color: var(--ft-text-secondary);
+  font-weight: 650;
+}
+
+.image-tool__empty .ft-hint {
+  margin: 0;
+}
+
+.image-tool__figure {
+  display: grid;
+  gap: var(--ft-space-2);
+  margin: 0;
+}
+
+.image-tool__figure .ft-label {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.image-tool__frame {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: var(--ft-space-3);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-sunken);
+}
+
+.image-tool__frame img {
+  width: auto;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: var(--ft-radius-xs);
+}
+
+.ft-alert p {
+  margin: 0;
+}
+
+.ft-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

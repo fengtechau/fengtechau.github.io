@@ -1,8 +1,12 @@
 import { Routes } from '@angular/router';
 
 /**
- * Application routes. All feature pages are lazy-loaded so the
- * initial bundle only contains the shell.
+ * Application routes. Every feature page is lazy-loaded so the initial
+ * bundle contains only the shell.
+ *
+ * Tool routes mirror `src/app/core/tools/tool-registry.ts`; the registry
+ * drives navigation, the tools hub and the command palette, while these
+ * entries decide what actually gets downloaded.
  */
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
@@ -26,15 +30,69 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/contact/contact.component').then((m) => m.ContactComponent),
   },
+
+  // ---- Free tools -------------------------------------------------------
+  {
+    path: 'tools',
+    loadComponent: () =>
+      import('./features/tools-hub/tools-hub.component').then(
+        (m) => m.ToolsHubComponent,
+      ),
+  },
   {
     path: 'ip',
     loadComponent: () =>
       import('./features/ip/ip.component').then((m) => m.IpComponent),
   },
   {
+    path: 'subnet',
+    loadComponent: () =>
+      import('./features/subnet/subnet.component').then((m) => m.SubnetComponent),
+  },
+  {
     path: 'texttools',
     loadComponent: () =>
       import('./features/tools/tools.component').then((m) => m.ToolsComponent),
+  },
+  {
+    path: 'json',
+    loadComponent: () =>
+      import('./features/json/json.component').then((m) => m.JsonComponent),
+  },
+  {
+    path: 'encode',
+    loadComponent: () =>
+      import('./features/encode/encode.component').then((m) => m.EncodeComponent),
+  },
+  {
+    path: 'hash',
+    loadComponent: () =>
+      import('./features/hash/hash.component').then((m) => m.HashComponent),
+  },
+  {
+    path: 'password',
+    loadComponent: () =>
+      import('./features/password/password.component').then((m) => m.PasswordComponent),
+  },
+  {
+    path: 'contrast',
+    loadComponent: () =>
+      import('./features/contrast/contrast.component').then((m) => m.ContrastComponent),
+  },
+  {
+    path: 'image',
+    loadComponent: () =>
+      import('./features/image/image.component').then((m) => m.ImageComponent),
+  },
+  {
+    path: 'qrcode',
+    loadComponent: () =>
+      import('./features/qrcode/qrcode.component').then((m) => m.QrcodeComponent),
+  },
+  {
+    path: 'gst',
+    loadComponent: () =>
+      import('./features/gst/gst.component').then((m) => m.GstComponent),
   },
   {
     path: 'metronome',
@@ -43,5 +101,6 @@ export const routes: Routes = [
         (m) => m.MetronomeComponent,
       ),
   },
+
   { path: '**', redirectTo: 'home' },
 ];

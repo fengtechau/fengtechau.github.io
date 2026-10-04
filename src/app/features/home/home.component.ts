@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -8,15 +8,13 @@ import {
   faComments,
   faDollarSign,
   faEnvelope,
-  faFont,
-  faMusic,
-  faNetworkWired,
   faScrewdriverWrench,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
+import { SeoService } from '../../core/services/seo.service';
+import { featuredTools } from '../../core/tools/tool-registry';
 
 type Tone = 'blue' | 'green' | 'orange' | 'violet';
 
@@ -32,15 +30,6 @@ interface WhyItem {
   textKey: string;
 }
 
-interface ToolItem {
-  icon: IconDefinition;
-  tone: Tone;
-  path: string;
-  labelKey: string;
-  descKey: string;
-  ariaKey: string;
-}
-
 @Component({
   selector: 'app-home',
   standalone: true,
@@ -48,9 +37,8 @@ interface ToolItem {
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent {
-  private readonly appTitleService = inject(AppTitleService);
-  private readonly i18n = inject(TranslateService);
+export class HomeComponent implements OnInit {
+  private readonly seo = inject(SeoService);
 
   protected readonly icons = {
     faArrowRight,
@@ -104,34 +92,14 @@ export class HomeComponent {
     },
   ];
 
-  protected readonly tools: ToolItem[] = [
-    {
-      icon: faNetworkWired,
-      tone: 'blue',
-      path: '/ip',
-      labelKey: 'HOME.TOOL_IP_LABEL',
-      descKey: 'HOME.TOOL_IP_DESC',
-      ariaKey: 'HOME.TOOL_IP_ARIA',
-    },
-    {
-      icon: faFont,
-      tone: 'green',
-      path: '/texttools',
-      labelKey: 'HOME.TOOL_CASE_LABEL',
-      descKey: 'HOME.TOOL_CASE_DESC',
-      ariaKey: 'HOME.TOOL_CASE_ARIA',
-    },
-    {
-      icon: faMusic,
-      tone: 'orange',
-      path: '/metronome',
-      labelKey: 'HOME.TOOL_METRO_LABEL',
-      descKey: 'HOME.TOOL_METRO_DESC',
-      ariaKey: 'HOME.TOOL_METRO_ARIA',
-    },
-  ];
+  /**
+   * The bento reads the shared tool registry rather than a local list, so a
+   * tool added there appears here without a template edit. The first entry
+   * is the "feature" tile.
+   */
+  protected readonly bentoTools = featuredTools(3);
 
-  constructor() {
-    this.appTitleService.setTitle(this.i18n.instant('HOME.PAGE_TITLE'));
+  ngOnInit(): void {
+    this.seo.setPage('HOME.PAGE_TITLE', 'SHELL.META_DESCRIPTION');
   }
 }

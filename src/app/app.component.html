@@ -1,11 +1,7 @@
 <div class="site-shell" [class.is-embedded]="embedded.isEmbedded()">
-  <a
-    class="ft-sr-only skip-link"
-    routerLink="/"
-    fragment="main-content"
-    skipLocationChange
-    >{{ 'SHELL.SKIP_LINK' | translate }}</a
-  >
+  <span class="site-aurora ft-aurora-bg ft-grain" aria-hidden="true"></span>
+
+  <a class="skip-link" href="#main-content">{{ 'SHELL.SKIP_LINK' | translate }}</a>
 
   @if (!embedded.isEmbedded()) {
     <header
@@ -18,12 +14,16 @@
           class="brand"
           routerLink="/home"
           (click)="closePanels()"
-          aria-label="FengTech — home"
+          [attr.aria-label]="'SHELL.BRAND_HOME' | translate"
         >
-          <img class="brand__logo" [src]="headerLogo()" alt="FengTech — FENG TECH" />
+          <img
+            class="brand__logo"
+            [src]="headerLogo()"
+            [attr.alt]="'SHELL.BRAND_ALT' | translate"
+          />
         </a>
 
-        <nav class="site-nav" aria-label="Main navigation">
+        <nav class="site-nav" [attr.aria-label]="'SHELL.NAV_MAIN' | translate">
           @for (item of primaryNav; track item.path) {
             <a
               class="site-nav__link"
@@ -38,48 +38,38 @@
 
           <div class="site-menu">
             <button
+              #toolsTrigger
               type="button"
               class="site-nav__link site-menu__trigger"
               [class.is-active]="toolsOpen() || toolsActive()"
               [attr.aria-expanded]="toolsOpen()"
-              aria-haspopup="true"
+              aria-controls="site-tools-panel"
               (click)="toggleTools()"
+              (keydown)="onToolsTriggerKeydown($event)"
             >
-              <fa-icon [icon]="icons.faChevronDown" aria-hidden="true" />
+              <fa-icon [icon]="icons.faLayerGroup" aria-hidden="true" />
               <span>{{ 'SHELL.NAV_TOOLS' | translate }}</span>
+              <fa-icon
+                class="site-menu__caret"
+                [icon]="icons.faChevronDown"
+                aria-hidden="true"
+              />
             </button>
-
-            @if (toolsOpen()) {
-              <div
-                class="site-menu__panel"
-                role="menu"
-                [attr.aria-label]="'SHELL.MENU_TOOLS' | translate"
-              >
-                <p class="site-menu__title" aria-hidden="true">
-                  {{ 'SHELL.NAV_TOOLS' | translate }}
-                </p>
-                @for (item of toolLinks(); track item.path) {
-                  <a
-                    class="site-menu__item"
-                    role="menuitem"
-                    [routerLink]="[item.path]"
-                    [class.is-active]="item.active()"
-                    (click)="closeTools()"
-                  >
-                    <span class="site-menu__icon">
-                      <fa-icon [icon]="item.icon" aria-hidden="true" />
-                    </span>
-                    <span class="site-menu__label">{{
-                      item.labelKey | translate
-                    }}</span>
-                  </a>
-                }
-              </div>
-            }
           </div>
         </nav>
 
         <div class="site-header__actions">
+          <button
+            type="button"
+            class="site-search"
+            [attr.aria-label]="'PALETTE.TRIGGER_ARIA' | translate"
+            (click)="openPalette()"
+          >
+            <fa-icon [icon]="icons.faMagnifyingGlass" aria-hidden="true" />
+            <span class="site-search__label">{{ 'PALETTE.TRIGGER' | translate }}</span>
+            <kbd class="ft-kbd site-search__kbd">Ctrl K</kbd>
+          </button>
+
           <div
             class="site-lang"
             role="group"
@@ -89,6 +79,8 @@
               type="button"
               class="site-lang__btn"
               [class.is-active]="locale.current() !== 'zh'"
+              [attr.aria-pressed]="locale.current() !== 'zh'"
+              [attr.aria-label]="'SHELL.LANG_EN_ARIA' | translate"
               (click)="setLang('en')"
             >
               EN
@@ -97,6 +89,8 @@
               type="button"
               class="site-lang__btn"
               [class.is-active]="locale.current() === 'zh'"
+              [attr.aria-pressed]="locale.current() === 'zh'"
+              [attr.aria-label]="'SHELL.LANG_ZH_ARIA' | translate"
               (click)="setLang('zh')"
             >
               中文
@@ -124,8 +118,10 @@
           </div>
 
           <button
+            #burger
             type="button"
             class="site-burger"
+            aria-controls="site-drawer"
             [attr.aria-expanded]="mobileOpen()"
             [attr.aria-label]="
               (mobileOpen() ? 'SHELL.MENU_CLOSE' : 'SHELL.MENU_OPEN') | translate
@@ -140,24 +136,68 @@
         </div>
       </div>
 
+      <span class="site-progress" aria-hidden="true"></span>
+
       @if (toolsOpen()) {
         <button
           type="button"
           class="site-menu__backdrop"
-          aria-label="Close menu"
-          (click)="closeTools()"
+          [attr.aria-label]="'SHELL.MENU_CLOSE_TOOLS' | translate"
+          (click)="closeTools(true)"
         ></button>
+
+        <nav
+          #toolsPanel
+          id="site-tools-panel"
+          class="site-menu__panel"
+          [attr.aria-label]="'SHELL.MENU_TOOLS' | translate"
+          (focusout)="onPanelFocusOut($event)"
+        >
+          @for (group of toolGroups; track group.id) {
+            <p class="site-menu__group" aria-hidden="true">
+              <fa-icon [icon]="group.icon" />
+              {{ group.labelKey | translate }}
+            </p>
+            <ul class="site-menu__list">
+              @for (tool of group.tools; track tool.id) {
+                <li>
+                  <a
+                    class="site-menu__item"
+                    [routerLink]="[tool.path]"
+                    [class.is-active]="toolActiveByPath().get(tool.path)"
+                    (click)="closeTools()"
+                  >
+                    <span class="site-menu__icon">
+                      <fa-icon [icon]="tool.icon" aria-hidden="true" />
+                    </span>
+                    <span class="site-menu__label">{{
+                      tool.labelKey | translate
+                    }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+
+          <a class="site-menu__all" routerLink="/tools" (click)="closeTools()">
+            <fa-icon [icon]="icons.faChevronDown" aria-hidden="true" />
+            {{ 'SHELL.NAV_ALL_TOOLS' | translate }}
+          </a>
+        </nav>
       }
 
       @if (mobileOpen()) {
         <button
           type="button"
           class="site-drawer__backdrop"
-          aria-label="Close navigation menu"
+          [attr.aria-label]="'SHELL.MENU_CLOSE' | translate"
           (click)="closePanels()"
         ></button>
-        <div class="site-drawer">
-          <nav class="ft-container site-drawer__nav" aria-label="Main navigation">
+        <div #drawer class="site-drawer" id="site-drawer">
+          <nav
+            class="ft-container site-drawer__nav"
+            [attr.aria-label]="'SHELL.NAV_MOBILE' | translate"
+          >
             @for (item of primaryNav; track item.path) {
               <a
                 class="site-drawer__link"
@@ -171,42 +211,119 @@
               </a>
             }
 
+            <a
+              class="site-drawer__link"
+              routerLink="/tools"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: true }"
+              (click)="closePanels()"
+            >
+              <fa-icon [icon]="icons.faLayerGroup" aria-hidden="true" />
+              <span>{{ 'SHELL.NAV_ALL_TOOLS' | translate }}</span>
+            </a>
+
             <p class="site-drawer__group">{{ 'SHELL.NAV_TOOLS' | translate }}</p>
 
-            @for (item of toolNav; track item.path) {
-              <a
-                class="site-drawer__link site-drawer__link--sub"
-                [routerLink]="[item.path]"
-                routerLinkActive="is-active"
-                [routerLinkActiveOptions]="{ exact: true }"
-                (click)="closePanels()"
-              >
-                <fa-icon [icon]="item.icon" aria-hidden="true" />
-                <span>{{ item.labelKey | translate }}</span>
-              </a>
+            @for (group of toolGroups; track group.id) {
+              @for (tool of group.tools; track tool.id) {
+                <a
+                  class="site-drawer__link site-drawer__link--sub"
+                  [routerLink]="[tool.path]"
+                  routerLinkActive="is-active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  (click)="closePanels()"
+                >
+                  <fa-icon [icon]="tool.icon" aria-hidden="true" />
+                  <span>{{ tool.labelKey | translate }}</span>
+                </a>
+              }
             }
+
+            <div class="site-drawer__controls">
+              <div
+                class="site-lang"
+                role="group"
+                [attr.aria-label]="'SHELL.LANG_GROUP' | translate"
+              >
+                <button
+                  type="button"
+                  class="site-lang__btn"
+                  [class.is-active]="locale.current() !== 'zh'"
+                  [attr.aria-pressed]="locale.current() !== 'zh'"
+                  [attr.aria-label]="'SHELL.LANG_EN_ARIA' | translate"
+                  (click)="setLang('en')"
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  class="site-lang__btn"
+                  [class.is-active]="locale.current() === 'zh'"
+                  [attr.aria-pressed]="locale.current() === 'zh'"
+                  [attr.aria-label]="'SHELL.LANG_ZH_ARIA' | translate"
+                  (click)="setLang('zh')"
+                >
+                  中文
+                </button>
+              </div>
+
+              <div
+                class="site-theme"
+                role="group"
+                [attr.aria-label]="'SHELL.THEME_GROUP' | translate"
+              >
+                @for (option of themeOptions; track option.mode) {
+                  <button
+                    type="button"
+                    class="site-theme__btn"
+                    [class.is-active]="theme.mode() === option.mode"
+                    [attr.aria-pressed]="theme.mode() === option.mode"
+                    [attr.aria-label]="option.labelKey | translate"
+                    [title]="option.labelKey | translate"
+                    (click)="setTheme(option.mode)"
+                  >
+                    <fa-icon [icon]="option.icon" aria-hidden="true" />
+                  </button>
+                }
+              </div>
+            </div>
           </nav>
         </div>
       }
     </header>
   }
 
-  <main id="main-content" class="site-main" tabindex="-1">
+  <main
+    id="main-content"
+    class="site-main"
+    tabindex="-1"
+    [attr.inert]="mobileOpen() ? '' : null"
+  >
     <router-outlet />
   </main>
 
   @if (!embedded.isEmbedded()) {
-    <footer class="site-footer">
+    <footer class="site-footer" [attr.inert]="mobileOpen() ? '' : null">
       <div class="ft-container site-footer__inner">
         <p class="site-footer__brand">
           {{ 'SHELL.FOOTER_BRAND' | translate: { year: currentYear } }}
         </p>
-        <div class="site-footer__links">
+
+        <nav
+          class="site-footer__links"
+          [attr.aria-label]="'SHELL.NAV_MAIN' | translate"
+        >
+          <a routerLink="/services">{{ 'SHELL.FOOTER_SERVICES' | translate }}</a>
+          <a routerLink="/tools">{{ 'SHELL.FOOTER_TOOLS' | translate }}</a>
+          <a routerLink="/contact">{{ 'SHELL.FOOTER_CONTACT' | translate }}</a>
           <a href="mailto:info@fengtech.com.au">info@fengtech.com.au</a>
-          <span aria-hidden="true">·</span>
           <a href="tel:+61411758128">0411 758 128</a>
-        </div>
+        </nav>
+
+        <p class="site-footer__note">{{ 'SHELL.FOOTER_NOTE' | translate }}</p>
       </div>
     </footer>
   }
+
+  <app-command-palette [open]="paletteOpen()" (closed)="closePalette()" />
 </div>

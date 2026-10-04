@@ -1,24 +1,132 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
-    <title>FengTech — Sydney IT services, web & AI solutions</title>
+    <title>FengTech — Sydney IT services, websites &amp; AI</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="FengTech — Sydney IT services: websites and web apps, AI and automation, databases, cloud and fast same-day computer & network support, at prices below the big providers. Plus free tools: IP lookup, a case converter and a practice metronome."
+      content="FengTech is a small Sydney IT team: websites and web apps, AI and automation, databases, cloud, and same-day computer and network repairs. Plus twelve free browser tools."
     />
-    <meta name="theme-color" content="#2d6ae3" />
+    <meta name="theme-color" content="#2f6ae8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#080c15" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://www.fengtech.com.au/" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" href="/assets/images/Logo/png/ColorNoBg.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FengTech" />
+    <meta
+      property="og:title"
+      content="FengTech — Sydney IT services, websites &amp; AI"
+    />
+    <meta
+      property="og:description"
+      content="Websites and web apps, AI and automation, databases, cloud, and same-day computer and network repairs across Sydney."
+    />
+    <meta property="og:url" content="https://www.fengtech.com.au/" />
+    <meta
+      property="og:image"
+      content="https://www.fengtech.com.au/assets/images/About/banner.png"
+    />
+    <meta property="og:locale" content="en_AU" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta
+      name="twitter:title"
+      content="FengTech — Sydney IT services, websites &amp; AI"
+    />
+    <meta
+      name="twitter:description"
+      content="Websites and web apps, AI and automation, databases, cloud, and same-day computer and network repairs across Sydney."
+    />
+    <meta
+      name="twitter:image"
+      content="https://www.fengtech.com.au/assets/images/About/banner.png"
+    />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400..600&display=swap"
       rel="stylesheet"
     />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        "name": "FengTech Pty Ltd",
+        "alternateName": "FengTech",
+        "url": "https://www.fengtech.com.au/",
+        "logo": "https://www.fengtech.com.au/assets/images/Logo/png/ColorNoBg.png",
+        "image": "https://www.fengtech.com.au/assets/images/About/banner.png",
+        "email": "info@fengtech.com.au",
+        "telephone": "+61-411-758-128",
+        "description": "Sydney IT services: websites and web apps, AI and automation, databases, cloud, and same-day computer and network repairs, plus twelve free browser-based tools.",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Sydney",
+          "addressRegion": "NSW",
+          "addressCountry": "AU"
+        },
+        "areaServed": [
+          { "@type": "AdministrativeArea", "name": "Greater Sydney" },
+          { "@type": "Country", "name": "Australia" }
+        ],
+        "knowsLanguage": ["en-AU", "zh-CN"],
+        "availableLanguage": ["English", "Chinese"],
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday",
+              "Saturday"
+            ],
+            "opens": "08:00",
+            "closes": "18:00"
+          }
+        ],
+        "makesOffer": [
+          {
+            "@type": "Offer",
+            "itemOffered": { "@type": "Service", "name": "Websites and web apps" }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": { "@type": "Service", "name": "AI and automation" }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": { "@type": "Service", "name": "Databases and data" }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": { "@type": "Service", "name": "Cloud and DevOps" }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Computer and network repair"
+            }
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": { "@type": "Service", "name": "IT support and advice" }
+          }
+        ]
+      }
+    </script>
+
     <script>
       // Apply the saved theme + language before first paint to avoid a flash.
+      // Must stay in step with `core/services/theme-clock.ts`.
       (function () {
         function hourInBrowserZone() {
           try {

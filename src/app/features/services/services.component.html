@@ -7,7 +7,7 @@
 
     <div class="services__grid">
       @for (service of services; track service.titleKey) {
-        <article class="service">
+        <article class="service ft-card ft-card--interactive">
           <img
             class="service__image"
             [src]="service.image"
@@ -24,7 +24,7 @@
             <p class="service__text">{{ service.textKey | translate }}</p>
             <ul class="service__tags">
               @for (tag of service.tags; track tag) {
-                <li class="service__tag">{{ tag | translate }}</li>
+                <li class="ft-chip">{{ tag | translate }}</li>
               }
             </ul>
           </div>
@@ -34,7 +34,7 @@
   </div>
 </section>
 
-<section class="ft-section ft-section--alt" aria-labelledby="process-title">
+<section class="ft-section ft-section--alt ft-in" aria-labelledby="process-title">
   <div class="ft-container">
     <h2 id="process-title" class="ft-section__title">
       {{ 'HOME.PROCESS_TITLE' | translate }}
@@ -44,14 +44,14 @@
     <div class="process">
       <img
         class="process__image"
-        src="/assets/images/screens.jpg?auto=compress&cs=tinysrgb&w=1200"
+        src="/assets/images/screens.jpg"
         [attr.alt]="'HOME.PROCESS_IMG_ALT' | translate"
         loading="lazy"
       />
 
       <ol class="process__steps">
         @for (step of processSteps; track step.titleKey; let i = $index) {
-          <li class="process__step">
+          <li class="process__step ft-card">
             <span class="process__num" aria-hidden="true">{{ i + 1 }}</span>
             <span class="ft-icon-chip ft-icon-chip--blue process__icon">
               <fa-icon [icon]="step.icon" aria-hidden="true" />

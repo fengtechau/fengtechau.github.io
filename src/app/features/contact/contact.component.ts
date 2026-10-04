@@ -1,5 +1,5 @@
 import { UpperCasePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
@@ -25,7 +25,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
+import { ClipboardService } from '../../core/services/clipboard.service';
+import { SeoService } from '../../core/services/seo.service';
 
 type Tone = 'blue' | 'green' | 'orange' | 'violet';
 type IconKey = 'faBolt' | 'faClock' | 'faShieldHalved';
@@ -82,8 +83,8 @@ const CONTACT_EMAIL = 'info@fengtech.com.au';
 const CONTACT_PHONE_DISPLAY = '0411 758 128';
 const CONTACT_PHONE_HREF = '+61411758128';
 
-/** How long the copy button shows its confirmation tick. */
-const COPIED_RESET_MS = 2000;
+/** Clipboard key for the "copy the enquiry" button in the sent state. */
+const ENQUIRY_COPY_KEY = 'enquiry';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MESSAGE_MIN_LENGTH = 10;
@@ -111,9 +112,11 @@ const COVERAGE_NODES: RadarNode[] = [
   templateUrl: './contact.component.html',
   styleUrl: './contact.component.scss',
 })
-export class ContactComponent {
-  private readonly appTitleService = inject(AppTitleService);
+export class ContactComponent implements OnInit {
+  private readonly seo = inject(SeoService);
   private readonly i18n = inject(TranslateService);
+  /** Shared clipboard access with its own "copied" feedback timer. */
+  protected readonly clipboard = inject(ClipboardService);
 
   protected readonly icons = {
     faArrowRight,
@@ -129,8 +132,6 @@ export class ContactComponent {
     faPaperPlane,
     faShieldHalved,
   };
-
-  protected readonly copiedKey = signal<string | null>(null);
 
   protected readonly heroBadges: HeroBadge[] = [
     { iconKey: 'faBolt', key: 'CONTACT.BADGE_SAME_DAY' },
@@ -237,6 +238,9 @@ export class ContactComponent {
   /** Validation errors only appear after the first submit attempt. */
   protected readonly submitted = signal(false);
 
+  /** True once a valid enquiry has been handed to the visitor's mail client. */
+  protected readonly sent = signal(false);
+
   protected readonly nameInvalid = computed(
     () => this.submitted() && this.form().name.trim().length === 0,
   );
@@ -263,13 +267,15 @@ export class ContactComponent {
    */
   protected readonly mailtoHref = computed(() => this.buildMailto(this.form()));
 
-  constructor() {
-    this.appTitleService.setTitle(this.i18n.instant('HOME.CONTACT_TITLE'));
+  ngOnInit(): void {
+    this.seo.setPage('HOME.CONTACT_TITLE', 'HOME.CONTACT_LEAD');
   }
 
   /** `[value]` + `(input)` binding — no forms module required. */
   protected setField(field: keyof EnquiryForm, value: string): void {
     this.form.update((current) => ({ ...current, [field]: value }));
+    // The notice belongs to the enquiry that was actually sent.
+    this.sent.set(false);
   }
 
   /**
@@ -282,6 +288,9 @@ export class ContactComponent {
     if (this.formInvalid()) {
       return;
     }
+    // Hand off to the visitor's mail client, then keep the details on screen
+    // so they can be copied if nothing opened.
+    this.sent.set(true);
     window.location.href = this.mailtoHref();
   }
 
@@ -290,22 +299,23 @@ export class ContactComponent {
     if (!value) {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      // Clipboard blocked (insecure origin / denied) — still acknowledge so
-      // the visitor can select the text manually.
-    }
-    this.copiedKey.set(channel.key);
-    window.setTimeout(() => {
-      if (this.copiedKey() === channel.key) {
-        this.copiedKey.set(null);
-      }
-    }, COPIED_RESET_MS);
+    await this.clipboard.copyWithFeedback(value, channel.key);
   }
 
-  private buildMailto(value: EnquiryForm): string {
-    const subject = `Website enquiry — ${this.i18n.instant(value.topic)}`;
+  /** Copies the whole enquiry as plain text, mailto body and all. */
+  async copyEnquiry(): Promise<void> {
+    await this.clipboard.copyWithFeedback(
+      this.buildBody(this.form()),
+      ENQUIRY_COPY_KEY,
+    );
+  }
+
+  private buildSubject(value: EnquiryForm): string {
+    const subject = this.i18n.instant('CONTACT.MAILTO_SUBJECT');
+    return `${subject} — ${this.i18n.instant(value.topic)}`;
+  }
+
+  private buildBody(value: EnquiryForm): string {
     const lines = [
       value.message,
       '',
@@ -315,8 +325,12 @@ export class ContactComponent {
     if (value.company.trim()) {
       lines.push(`${this.i18n.instant('CONTACT.MAILTO_COMPANY')}: ${value.company}`);
     }
-    const body = lines.join('\n').trim();
-    const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    return `mailto:${CONTACT_EMAIL}?${query}`;
+    return lines.join('\n').trim();
+  }
+
+  private buildMailto(value: EnquiryForm): string {
+    const subject = encodeURIComponent(this.buildSubject(value));
+    const body = encodeURIComponent(this.buildBody(value));
+    return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
   }
 }

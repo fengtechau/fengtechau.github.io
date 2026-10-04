@@ -1,0 +1,409 @@
+<app-tool-shell toolId="subnet">
+  <div class="ft-tool__body subnet">
+    <!-- 1. Input + results ------------------------------------------------ -->
+    <div class="ft-tool__split">
+      <section class="ft-panel" aria-labelledby="subnet-input-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="subnet-input-title">
+              {{ 'SUBNET.INPUT_TITLE' | translate }}
+            </h2>
+            <p class="ft-panel__sub">{{ 'SUBNET.INPUT_SUB' | translate }}</p>
+          </div>
+        </div>
+
+        <div class="ft-field">
+          <label class="ft-label" for="subnet-input">
+            {{ 'SUBNET.INPUT_LABEL' | translate }}
+          </label>
+          <input
+            id="subnet-input"
+            class="ft-input ft-input--mono"
+            type="text"
+            inputmode="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            [value]="input()"
+            [attr.aria-invalid]="!parsed().ok"
+            [attr.aria-describedby]="'subnet-input-hint'"
+            [placeholder]="example"
+            (input)="onInput($any($event.target).value)"
+          />
+          <p class="ft-hint" id="subnet-input-hint">
+            {{ 'SUBNET.INPUT_HINT' | translate }}
+            <code class="ft-mono">{{ example }}</code>
+          </p>
+        </div>
+
+        @if (!parsed().ok) {
+          <div class="ft-alert ft-alert--danger subnet__alert" role="alert">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faTriangleExclamation"
+              aria-hidden="true"
+            />
+            <div>
+              <p class="subnet__alert-title">
+                {{ errorKey() | translate }}
+              </p>
+              <p class="subnet__alert-body">
+                {{ 'SUBNET.ERR_EXAMPLE' | translate }}
+                <code class="ft-mono">{{ example }}</code>
+              </p>
+            </div>
+          </div>
+        }
+
+        @if (assumedPrefix()) {
+          <div class="ft-alert ft-alert--info subnet__alert" role="status">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faCircleInfo"
+              aria-hidden="true"
+            />
+            <p class="subnet__alert-body">
+              {{ 'SUBNET.ASSUMED_PREFIX' | translate: { prefix: defaultPrefix } }}
+            </p>
+          </div>
+        }
+
+        <dl class="subnet__facts">
+          <div class="subnet__fact">
+            <dt>{{ 'SUBNET.EXAMPLES' | translate }}</dt>
+            <dd>
+              <button
+                type="button"
+                class="ft-btn ft-btn--ghost ft-btn--sm ft-mono"
+                (click)="onInput('10.0.0.5/24')"
+              >
+                10.0.0.5/24
+              </button>
+              <button
+                type="button"
+                class="ft-btn ft-btn--ghost ft-btn--sm ft-mono"
+                (click)="onInput('10.0.0.5 255.255.255.0')"
+              >
+                10.0.0.5 255.255.255.0
+              </button>
+              <button
+                type="button"
+                class="ft-btn ft-btn--ghost ft-btn--sm ft-mono"
+                (click)="onInput('10.0.0.5/0xffffff00')"
+              >
+                10.0.0.5/0xffffff00
+              </button>
+              <button
+                type="button"
+                class="ft-btn ft-btn--ghost ft-btn--sm ft-mono"
+                (click)="onInput('192.168.1.130/26')"
+              >
+                192.168.1.130/26
+              </button>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="ft-panel" aria-labelledby="subnet-results-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="subnet-results-title">
+              {{ 'SUBNET.RESULTS_TITLE' | translate }}
+            </h2>
+            <p class="ft-panel__sub">{{ 'SUBNET.RESULTS_SUB' | translate }}</p>
+          </div>
+          @if (subnet()) {
+            <button
+              type="button"
+              class="ft-btn ft-btn--secondary ft-btn--sm ft-copy"
+              [class.is-copied]="copiedReport()"
+              (click)="copyReport()"
+            >
+              <fa-icon
+                [icon]="copiedReport() ? icons.faCheck : icons.faCopy"
+                aria-hidden="true"
+              />
+              {{
+                (copiedReport() ? 'SUBNET.COPIED' : 'SUBNET.COPY_RESULTS') | translate
+              }}
+            </button>
+          }
+        </div>
+
+        <output class="subnet__out" aria-live="polite">
+          @if (subnet(); as info) {
+            <p class="subnet__summary">{{ subnetSummary() }}</p>
+            <dl class="ft-kv">
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.CIDR' | translate }}</dt>
+                <dd class="ft-kv__value ft-kv__value--lg ft-mono">{{ info.cidr }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.NETWORK' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">
+                  {{ info.network }}
+                  <button
+                    type="button"
+                    class="subnet__copy ft-copy"
+                    [class.is-copied]="copiedNetwork()"
+                    [attr.aria-label]="
+                      (copiedNetwork() ? 'SUBNET.COPIED' : 'SUBNET.COPY_NETWORK')
+                        | translate
+                    "
+                    (click)="copyNetwork()"
+                  >
+                    <fa-icon
+                      [icon]="copiedNetwork() ? icons.faCheck : icons.faCopy"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.BROADCAST' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">
+                  @if (info.isPointToPoint) {
+                    <span class="ft-muted">{{
+                      'SUBNET.NOT_APPLICABLE' | translate
+                    }}</span>
+                    <span class="subnet__aside">{{ info.broadcast }}</span>
+                  } @else {
+                    {{ info.broadcast }}
+                  }
+                </dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.FIRST_HOST' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">{{ info.firstHost }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.LAST_HOST' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">{{ info.lastHost }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.USABLE' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">
+                  {{ count(info.usable) }}
+                  @if (info.isPointToPoint) {
+                    <span class="ft-chip ft-chip--accent">{{
+                      'SUBNET.RFC3021' | translate
+                    }}</span>
+                  }
+                  @if (info.isSingleHost) {
+                    <span class="ft-chip ft-chip--violet">{{
+                      'SUBNET.SINGLE_HOST' | translate
+                    }}</span>
+                  }
+                </dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.TOTAL' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">{{ count(info.total) }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.MASK' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">{{ info.mask }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.WILDCARD' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">{{ info.wildcard }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.PREFIX_LENGTH' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono">/{{ info.prefix }}</dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.CLASS' | translate }}</dt>
+                <dd class="ft-kv__value">
+                  {{ 'SUBNET.CLASS_VALUE' | translate: { value: info.ipClass } }}
+                </dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.SCOPE' | translate }}</dt>
+                <dd class="ft-kv__value">
+                  <span class="ft-chip ft-chip--brand">{{
+                    'SUBNET.' + info.scope.key | translate
+                  }}</span>
+                </dd>
+              </div>
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ 'SUBNET.BINARY_MASK' | translate }}</dt>
+                <dd class="ft-kv__value ft-mono subnet__bits">{{ info.binaryMask }}</dd>
+              </div>
+            </dl>
+
+            @if (info.isSingleHost) {
+              <p class="ft-alert ft-alert--info subnet__note">
+                {{ 'SUBNET.NOTE_32' | translate }}
+              </p>
+            } @else if (info.isPointToPoint) {
+              <p class="ft-alert ft-alert--info subnet__note">
+                {{ 'SUBNET.NOTE_31' | translate }}
+              </p>
+            } @else if (info.isNetworkAddress) {
+              <p class="ft-alert ft-alert--warning subnet__note">
+                {{ 'SUBNET.NOTE_NETWORK_ADDRESS' | translate }}
+              </p>
+            } @else if (info.isBroadcastAddress) {
+              <p class="ft-alert ft-alert--warning subnet__note">
+                {{ 'SUBNET.NOTE_BROADCAST_ADDRESS' | translate }}
+              </p>
+            }
+          } @else {
+            <p class="subnet__empty">{{ 'SUBNET.EMPTY' | translate }}</p>
+          }
+        </output>
+      </section>
+    </div>
+
+    <!-- 2. Binary boundary view ------------------------------------------ -->
+    @if (binaryBoundary(); as bits) {
+      <section class="ft-panel" aria-labelledby="subnet-binary-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="subnet-binary-title">
+              {{ 'SUBNET.BINARY_TITLE' | translate }}
+            </h2>
+            <p class="ft-panel__sub">{{ 'SUBNET.BINARY_SUB' | translate }}</p>
+          </div>
+        </div>
+
+        <div class="subnet__binary">
+          <p class="subnet__binary-line ft-mono">
+            <span class="subnet__binary-label">{{
+              'SUBNET.BINARY_ADDRESS' | translate
+            }}</span>
+            <span class="subnet__binary-value">{{ subnet()?.binaryNetwork }}</span>
+          </p>
+          <p class="subnet__binary-line ft-mono">
+            <span class="subnet__binary-label">{{
+              'SUBNET.BINARY_MASK' | translate
+            }}</span>
+            <span class="subnet__binary-value">{{ subnet()?.binaryMask }}</span>
+          </p>
+          <p class="subnet__binary-line subnet__binary-line--split ft-mono">
+            <span class="subnet__binary-label">{{
+              'SUBNET.BINARY_BOUNDARY' | translate
+            }}</span>
+            <span class="subnet__binary-value">
+              <span class="subnet__bits-network">{{ bits.networkBits }}</span
+              ><span class="subnet__boundary" aria-hidden="true">|</span
+              ><span class="subnet__bits-host">{{ bits.hostBits }}</span>
+            </span>
+          </p>
+        </div>
+
+        <div class="subnet__legend">
+          <span class="subnet__legend-item">
+            <span
+              class="subnet__swatch subnet__swatch--network"
+              aria-hidden="true"
+            ></span>
+            {{ 'SUBNET.LEGEND_NETWORK' | translate: { prefix: bits.prefix } }}
+          </span>
+          <span class="subnet__legend-item">
+            <span class="subnet__swatch subnet__swatch--host" aria-hidden="true"></span>
+            {{ 'SUBNET.LEGEND_HOST' | translate: { count: 32 - bits.prefix } }}
+          </span>
+        </div>
+      </section>
+    }
+
+    <!-- 3. Split into subnets -------------------------------------------- -->
+    <section class="ft-panel" aria-labelledby="subnet-split-title">
+      <div class="ft-panel__head">
+        <div>
+          <h2 class="ft-panel__title" id="subnet-split-title">
+            {{ 'SUBNET.SPLIT_TITLE' | translate }}
+          </h2>
+          <p class="ft-panel__sub">{{ 'SUBNET.SPLIT_SUB' | translate }}</p>
+        </div>
+      </div>
+
+      @if (subnet()) {
+        @if (splitView(); as split) {
+          @if (split.options.length) {
+            <div class="subnet__split-controls">
+              <div class="ft-field">
+                <label class="ft-label" for="subnet-split-prefix">
+                  {{ 'SUBNET.SPLIT_PREFIX_LABEL' | translate }}
+                </label>
+                <select
+                  id="subnet-split-prefix"
+                  class="ft-select ft-select--mono"
+                  [value]="splitPrefix()"
+                  (change)="onSplitPrefixChange($any($event.target).value)"
+                >
+                  @for (option of split.options; track option.prefix) {
+                    <option [value]="option.prefix">{{ option.label }}</option>
+                  }
+                </select>
+                <p class="ft-hint">{{ 'SUBNET.SPLIT_HINT' | translate }}</p>
+              </div>
+
+              @if (split.ready) {
+                <div class="subnet__split-summary">
+                  <span class="ft-chip ft-chip--brand">{{ split.withinLabel }}</span>
+                  <span class="ft-chip ft-chip--accent">{{ split.totalLabel }}</span>
+                  <span class="ft-chip">{{ split.eachLabel }}</span>
+                </div>
+              }
+            </div>
+
+            @if (split.ready) {
+              <div
+                class="subnet__table-wrap"
+                tabindex="0"
+                role="region"
+                [attr.aria-label]="'SUBNET.SPLIT_TABLE_CAPTION' | translate"
+              >
+                <table class="subnet__table">
+                  <caption class="ft-sr-only">
+                    {{
+                      'SUBNET.SPLIT_TABLE_CAPTION' | translate
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">#</th>
+                      <th scope="col">{{ 'SUBNET.SPLIT_NETWORK' | translate }}</th>
+                      <th scope="col">{{ 'SUBNET.SPLIT_BROADCAST' | translate }}</th>
+                      <th scope="col">{{ 'SUBNET.SPLIT_USABLE_RANGE' | translate }}</th>
+                      <th scope="col">{{ 'SUBNET.SPLIT_USABLE' | translate }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of split.slices; track row.network; let index = $index) {
+                      <tr>
+                        <td class="ft-muted">{{ index + 1 }}</td>
+                        <td class="ft-mono">{{ row.network }}/{{ splitPrefix() }}</td>
+                        <td class="ft-mono">{{ row.broadcast }}</td>
+                        <td class="ft-mono">{{ row.range }}</td>
+                        <td class="ft-mono">{{ row.usable }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              @if (split.truncatedLabel) {
+                <p class="ft-alert ft-alert--warning subnet__note">
+                  {{ split.truncatedLabel }}
+                </p>
+              }
+            } @else {
+              <p class="ft-alert ft-alert--warning subnet__note">
+                {{ 'SUBNET.SPLIT_UNAVAILABLE' | translate }}
+              </p>
+            }
+          } @else {
+            <p class="subnet__empty">{{ 'SUBNET.SPLIT_NONE' | translate }}</p>
+          }
+        }
+      } @else {
+        <p class="subnet__empty">{{ 'SUBNET.SPLIT_NEEDS_INPUT' | translate }}</p>
+      }
+    </section>
+  </div>
+</app-tool-shell>

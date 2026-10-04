@@ -1,9 +1,16 @@
-import { AfterViewInit, Component, ElementRef, inject, viewChild } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  inject,
+  OnInit,
+  viewChild,
+} from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faBolt, faChevronDown, faQuoteLeft } from '@fortawesome/free-solid-svg-icons';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
+import { SeoService } from '../../core/services/seo.service';
 
 /** One full rotation of the About ring badge. */
 const BADGE_SPIN_MS = 16000;
@@ -20,9 +27,8 @@ interface FaqItem {
   templateUrl: './about.component.html',
   styleUrl: './about.component.scss',
 })
-export class AboutComponent implements AfterViewInit {
-  private readonly appTitleService = inject(AppTitleService);
-  private readonly i18n = inject(TranslateService);
+export class AboutComponent implements AfterViewInit, OnInit {
+  private readonly seo = inject(SeoService);
 
   private readonly badgeRing = viewChild<ElementRef<SVGGElement>>('badgeRing');
 
@@ -40,19 +46,22 @@ export class AboutComponent implements AfterViewInit {
     { qKey: 'HOME.FAQ5_Q', aKey: 'HOME.FAQ5_A' },
   ];
 
-  constructor() {
-    this.appTitleService.setTitle(this.i18n.instant('HOME.ABOUT_TITLE'));
+  ngOnInit(): void {
+    this.seo.setPage('HOME.ABOUT_TITLE', 'SHELL.META_DESCRIPTION');
   }
 
   ngAfterViewInit(): void {
-    // Spin the ring badge with the Web Animations API. CSS animations are
-    // suppressed by the site's `prefers-reduced-motion` rule on systems that
-    // disable animations, but this badge is a deliberate, slow decorative
-    // rotation — so it always runs.
     const ring = this.badgeRing()?.nativeElement;
     if (!ring) {
       return;
     }
+
+    // The CSS rule in `styles.scss` cannot reach a Web Animations API
+    // rotation, so the decorative spin opts out of its own accord.
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
     ring.style.transformOrigin = '70px 70px';
     ring.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
       duration: BADGE_SPIN_MS,

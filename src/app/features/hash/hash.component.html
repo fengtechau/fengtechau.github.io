@@ -1,0 +1,487 @@
+<app-tool-shell toolId="hash">
+  <section class="hash" [attr.aria-label]="'HASH.TITLE' | translate">
+    @if (!supported) {
+      <div class="ft-alert ft-alert--warning" role="alert">
+        <fa-icon
+          class="ft-alert__icon"
+          [icon]="icons.faTriangleExclamation"
+          aria-hidden="true"
+        />
+        <div class="hash__alert">
+          <strong>{{ 'HASH.NOSUPPORT_TITLE' | translate }}</strong>
+          <p class="hash__alert-text">{{ 'HASH.NOSUPPORT_BODY' | translate }}</p>
+        </div>
+      </div>
+    } @else {
+      <p class="hash__lead">{{ 'HASH.SUBTITLE' | translate }}</p>
+
+      <div
+        class="ft-tabs"
+        role="tablist"
+        [attr.aria-label]="'HASH.TABS_LABEL' | translate"
+      >
+        <button
+          #tabBtn
+          type="button"
+          class="ft-tab"
+          role="tab"
+          id="hash-tab-text"
+          aria-controls="hash-panel-text"
+          [attr.aria-selected]="activeTab() === 'text'"
+          [attr.tabindex]="activeTab() === 'text' ? 0 : -1"
+          (click)="selectTab('text')"
+          (keydown)="onTabKeydown($event, 0)"
+        >
+          {{ 'HASH.TAB_TEXT' | translate }}
+        </button>
+        <button
+          #tabBtn
+          type="button"
+          class="ft-tab"
+          role="tab"
+          id="hash-tab-file"
+          aria-controls="hash-panel-file"
+          [attr.aria-selected]="activeTab() === 'file'"
+          [attr.tabindex]="activeTab() === 'file' ? 0 : -1"
+          (click)="selectTab('file')"
+          (keydown)="onTabKeydown($event, 1)"
+        >
+          {{ 'HASH.TAB_FILE' | translate }}
+        </button>
+      </div>
+
+      @if (activeTab() === 'text') {
+        <div
+          class="ft-panel"
+          id="hash-panel-text"
+          role="tabpanel"
+          aria-labelledby="hash-tab-text"
+          tabindex="0"
+        >
+          <div class="hash__grid">
+            <div class="ft-field">
+              <label class="ft-label" for="hash-text-input">
+                {{ 'HASH.TEXT_LABEL' | translate }}
+              </label>
+              <textarea
+                id="hash-text-input"
+                class="ft-textarea"
+                rows="4"
+                spellcheck="false"
+                [value]="text()"
+                [attr.placeholder]="'HASH.TEXT_PLACEHOLDER' | translate"
+                (input)="onTextInput($event)"
+              ></textarea>
+            </div>
+
+            <div class="ft-toolbar">
+              <label class="ft-check">
+                <input
+                  type="checkbox"
+                  [checked]="uppercase()"
+                  (change)="onUppercaseChange($event)"
+                />
+                {{ 'HASH.UPPERCASE' | translate }}
+              </label>
+              <span class="ft-hint hash__stats">
+                {{
+                  'HASH.TEXT_STATS'
+                    | translate: { chars: textChars(), bytes: textBytes() }
+                }}
+              </span>
+              <div class="ft-row ft-toolbar__push">
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--secondary ft-btn--sm"
+                  [disabled]="sampleLoaded()"
+                  (click)="loadSample()"
+                >
+                  {{ 'HASH.SAMPLE' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--ghost ft-btn--sm"
+                  [disabled]="!hasText()"
+                  (click)="clearText()"
+                >
+                  {{ 'HASH.CLEAR' | translate }}
+                </button>
+              </div>
+            </div>
+
+            @if (textError(); as errorKey) {
+              <p class="ft-alert ft-alert--danger" role="alert">
+                <fa-icon
+                  class="ft-alert__icon"
+                  [icon]="icons.faTriangleExclamation"
+                  aria-hidden="true"
+                />
+                {{ errorKey | translate }}
+              </p>
+            }
+
+            <div class="ft-panel__head">
+              <div>
+                <h2 class="ft-panel__title">{{ 'HASH.RESULTS' | translate }}</h2>
+                <p class="ft-panel__sub">{{ 'HASH.TEXT_HINT' | translate }}</p>
+              </div>
+              <button
+                type="button"
+                class="ft-btn ft-btn--outline ft-btn--sm ft-copy"
+                [class.is-copied]="isCopied('text-all')"
+                [disabled]="!textDigested()"
+                (click)="copyAll(textRows(), 'text-all')"
+              >
+                <fa-icon
+                  [icon]="isCopied('text-all') ? icons.faCheck : icons.faCopy"
+                  aria-hidden="true"
+                />
+                {{
+                  (isCopied('text-all') ? 'HASH.COPY_ALL_COPIED' : 'HASH.COPY_ALL')
+                    | translate
+                }}
+              </button>
+            </div>
+
+            @if (hasText()) {
+              <div class="hash__rows">
+                @for (row of textRows(); track row.id) {
+                  <div class="hash__row">
+                    <div class="hash__row-head">
+                      <span
+                        class="hash__algo ft-mono"
+                        [id]="'hash-text-label-' + row.id"
+                      >
+                        {{ row.labelKey | translate }}
+                      </span>
+                      <button
+                        type="button"
+                        class="ft-btn ft-btn--secondary ft-btn--sm ft-copy"
+                        [class.is-copied]="isCopied('text-' + row.id)"
+                        [disabled]="!row.hex"
+                        [attr.aria-label]="
+                          'HASH.COPY_ARIA' | translate: { algorithm: row.id }
+                        "
+                        (click)="copy(row.display, 'text-' + row.id)"
+                      >
+                        <fa-icon
+                          [icon]="
+                            isCopied('text-' + row.id) ? icons.faCheck : icons.faCopy
+                          "
+                          aria-hidden="true"
+                        />
+                        {{
+                          (isCopied('text-' + row.id) ? 'HASH.COPIED' : 'HASH.COPY')
+                            | translate
+                        }}
+                      </button>
+                    </div>
+                    <output
+                      class="ft-output ft-mono hash__digest"
+                      [attr.aria-labelledby]="'hash-text-label-' + row.id"
+                      >{{ row.display }}</output
+                    >
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="ft-hint">{{ 'HASH.EMPTY_TEXT' | translate }}</p>
+            }
+          </div>
+        </div>
+      } @else {
+        <div
+          class="ft-panel"
+          id="hash-panel-file"
+          role="tabpanel"
+          aria-labelledby="hash-tab-file"
+          tabindex="0"
+        >
+          <div class="hash__grid">
+            <button
+              type="button"
+              class="ft-drop hash__drop"
+              [class.is-over]="dragOver()"
+              [attr.title]="'HASH.FILE_PICK' | translate"
+              (click)="openPicker()"
+              (dragover)="onDragOver($event)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDrop($event)"
+            >
+              <fa-icon
+                class="hash__drop-icon"
+                [icon]="icons.faFileArrowUp"
+                aria-hidden="true"
+              />
+              <span class="hash__drop-title">
+                {{ (dragOver() ? 'HASH.DROP_ACTIVE' : 'HASH.DROP_TITLE') | translate }}
+              </span>
+              <span class="ft-hint">{{ 'HASH.DROP_HINT' | translate }}</span>
+            </button>
+
+            <input
+              #fileInput
+              class="hash__file-input"
+              type="file"
+              tabindex="-1"
+              aria-hidden="true"
+              (change)="onFilePicked($event)"
+            />
+
+            @if (fileError(); as errorKey) {
+              <div class="ft-alert ft-alert--warning" role="alert">
+                <fa-icon
+                  class="ft-alert__icon"
+                  [icon]="icons.faTriangleExclamation"
+                  aria-hidden="true"
+                />
+                <span>{{ errorKey | translate }}</span>
+              </div>
+            }
+
+            @if (fileMeta()) {
+              <div class="ft-spread">
+                <span class="ft-mono hash__file-name" role="status">
+                  {{ fileDescription() }}
+                </span>
+                <div class="ft-row">
+                  <button
+                    type="button"
+                    class="ft-btn ft-btn--secondary ft-btn--sm"
+                    (click)="openPicker()"
+                  >
+                    {{ 'HASH.CHANGE_FILE' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    class="ft-btn ft-btn--ghost ft-btn--sm"
+                    [disabled]="fileBusy()"
+                    (click)="clearFile()"
+                  >
+                    {{ 'HASH.REMOVE_FILE' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (fileBusy()) {
+              <div class="ft-row" role="status">
+                <span class="ft-spinner hash__spinner" aria-hidden="true"></span>
+                <span>{{ 'HASH.FILE_BUSY' | translate }}</span>
+              </div>
+            }
+
+            @if (largeFile()) {
+              <div class="ft-alert ft-alert--warning">
+                <fa-icon
+                  class="ft-alert__icon"
+                  [icon]="icons.faTriangleExclamation"
+                  aria-hidden="true"
+                />
+                <span>{{ 'HASH.LARGE_WARNING' | translate }}</span>
+              </div>
+            }
+
+            @if (fileDigested()) {
+              <div class="ft-panel__head">
+                <div>
+                  <h2 class="ft-panel__title">{{ 'HASH.RESULTS' | translate }}</h2>
+                  <p class="ft-panel__sub">{{ 'HASH.FILE_HINT' | translate }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--outline ft-btn--sm ft-copy"
+                  [class.is-copied]="isCopied('file-all')"
+                  (click)="copyAll(fileRows(), 'file-all')"
+                >
+                  <fa-icon
+                    [icon]="isCopied('file-all') ? icons.faCheck : icons.faCopy"
+                    aria-hidden="true"
+                  />
+                  {{
+                    (isCopied('file-all') ? 'HASH.COPY_ALL_COPIED' : 'HASH.COPY_ALL')
+                      | translate
+                  }}
+                </button>
+              </div>
+
+              <div class="hash__rows">
+                @for (row of fileRows(); track row.id) {
+                  <div class="hash__row">
+                    <div class="hash__row-head">
+                      <span
+                        class="hash__algo ft-mono"
+                        [id]="'hash-file-label-' + row.id"
+                      >
+                        {{ row.labelKey | translate }}
+                      </span>
+                      <button
+                        type="button"
+                        class="ft-btn ft-btn--secondary ft-btn--sm ft-copy"
+                        [class.is-copied]="isCopied('file-' + row.id)"
+                        [disabled]="!row.hex"
+                        [attr.aria-label]="
+                          'HASH.COPY_ARIA' | translate: { algorithm: row.id }
+                        "
+                        (click)="copy(row.display, 'file-' + row.id)"
+                      >
+                        <fa-icon
+                          [icon]="
+                            isCopied('file-' + row.id) ? icons.faCheck : icons.faCopy
+                          "
+                          aria-hidden="true"
+                        />
+                        {{
+                          (isCopied('file-' + row.id) ? 'HASH.COPIED' : 'HASH.COPY')
+                            | translate
+                        }}
+                      </button>
+                    </div>
+                    <output
+                      class="ft-output ft-mono hash__digest"
+                      [attr.aria-labelledby]="'hash-file-label-' + row.id"
+                      >{{ row.display }}</output
+                    >
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="ft-panel">
+        <div class="hash__grid">
+          <div class="ft-panel__head">
+            <div>
+              <h2 class="ft-panel__title">{{ 'HASH.VERIFY_TITLE' | translate }}</h2>
+              <p class="ft-panel__sub">{{ 'HASH.VERIFY_SUB' | translate }}</p>
+            </div>
+          </div>
+
+          <div class="ft-grid-2">
+            <div class="ft-field">
+              <label class="ft-label" for="hash-expected">
+                {{ 'HASH.VERIFY_LABEL' | translate }}
+              </label>
+              <input
+                id="hash-expected"
+                class="ft-input ft-input--mono"
+                type="text"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                [value]="expected()"
+                [attr.placeholder]="'HASH.VERIFY_PLACEHOLDER' | translate"
+                (input)="onExpectedInput($event)"
+              />
+              @if (detectedMismatch(); as detected) {
+                <p class="ft-hint">
+                  {{ 'HASH.VERIFY_DETECTED' | translate: { algorithm: detected } }}
+                </p>
+              }
+            </div>
+
+            <div class="ft-field">
+              <label class="ft-label" for="hash-verify-algorithm">
+                {{ 'HASH.VERIFY_ALGORITHM' | translate }}
+              </label>
+              <select
+                id="hash-verify-algorithm"
+                class="ft-select ft-select--mono"
+                (change)="onAlgorithmChange($event)"
+              >
+                @for (algorithm of algorithms; track algorithm.id) {
+                  <option
+                    [value]="algorithm.id"
+                    [selected]="algorithm.id === verifyAlgorithm()"
+                  >
+                    {{ algorithm.labelKey | translate }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="hash__verify" role="status" aria-live="polite">
+            @switch (verifyState()) {
+              @case ('idle') {
+                <p class="ft-hint">{{ 'HASH.VERIFY_IDLE' | translate }}</p>
+              }
+              @case ('invalid') {
+                <div class="ft-alert ft-alert--warning">
+                  <fa-icon
+                    class="ft-alert__icon"
+                    [icon]="icons.faTriangleExclamation"
+                    aria-hidden="true"
+                  />
+                  <span>{{ 'HASH.VERIFY_INVALID' | translate }}</span>
+                </div>
+              }
+              @case ('length') {
+                <div class="ft-alert ft-alert--warning">
+                  <fa-icon
+                    class="ft-alert__icon"
+                    [icon]="icons.faTriangleExclamation"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {{
+                      'HASH.VERIFY_LENGTH'
+                        | translate
+                          : {
+                              length: normalisedExpected().length,
+                              algorithm: verifyAlgorithm(),
+                              expected: expectedLength(),
+                            }
+                    }}
+                  </span>
+                </div>
+              }
+              @case ('no-source') {
+                <div class="ft-alert ft-alert--info">
+                  <fa-icon
+                    class="ft-alert__icon"
+                    [icon]="icons.faTriangleExclamation"
+                    aria-hidden="true"
+                  />
+                  <span>{{ 'HASH.VERIFY_NO_SOURCE' | translate }}</span>
+                </div>
+              }
+              @case ('match') {
+                <div class="ft-alert ft-alert--success">
+                  <fa-icon
+                    class="ft-alert__icon"
+                    [icon]="icons.faCircleCheck"
+                    aria-hidden="true"
+                  />
+                  <span>{{ 'HASH.VERIFY_MATCH' | translate }}</span>
+                </div>
+              }
+              @case ('mismatch') {
+                <div class="ft-alert ft-alert--danger">
+                  <fa-icon
+                    class="ft-alert__icon"
+                    [icon]="icons.faCircleXmark"
+                    aria-hidden="true"
+                  />
+                  <span>{{ 'HASH.VERIFY_MISMATCH' | translate }}</span>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <div class="ft-panel ft-panel--flat">
+      <div class="hash__grid">
+        <h2 class="ft-panel__title hash__note-title">
+          <fa-icon [icon]="icons.faShieldHalved" aria-hidden="true" />
+          {{ 'HASH.NOTE_TITLE' | translate }}
+        </h2>
+        <p class="hash__note">{{ 'HASH.NOTE_BODY' | translate }}</p>
+      </div>
+    </div>
+  </section>
+</app-tool-shell>

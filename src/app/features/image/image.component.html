@@ -1,0 +1,389 @@
+<app-tool-shell toolId="image" [wide]="true">
+  @if (errorKey()) {
+    <div class="ft-alert ft-alert--danger" role="alert">
+      <fa-icon
+        class="ft-alert__icon"
+        [icon]="icons.faTriangleExclamation"
+        aria-hidden="true"
+      />
+      <p class="image-tool__alert-text">{{ errorKey() | translate }}</p>
+    </div>
+  }
+
+  <div class="ft-tool__split ft-tool__split--aside">
+    <section class="ft-panel ft-stack">
+      <div class="ft-panel__head">
+        <h2 class="ft-panel__title">{{ 'IMAGE.CONTROLS_TITLE' | translate }}</h2>
+        @if (busy()) {
+          <span class="ft-chip ft-chip--brand" role="status">
+            <span class="ft-spinner image-tool__spinner"></span>
+            {{ 'IMAGE.PROCESSING' | translate }}
+          </span>
+        }
+      </div>
+
+      @if (source(); as src) {
+        <div class="image-tool__file">
+          @if (sourceUrl(); as url) {
+            <img
+              class="image-tool__thumb"
+              [src]="url"
+              [attr.alt]="'IMAGE.SELECTED_ALT' | translate"
+            />
+          }
+          <div class="image-tool__file-text">
+            <p class="image-tool__name">{{ src.name }}</p>
+            <p class="ft-hint ft-mono">
+              {{
+                'IMAGE.DIMENSIONS_VALUE'
+                  | translate: { width: src.width, height: src.height }
+              }}
+              · {{ fileSize(src.bytes) }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="ft-btn ft-btn--ghost ft-btn--sm"
+            (click)="remove()"
+          >
+            <fa-icon [icon]="icons.faTrashCan" aria-hidden="true" />
+            {{ 'IMAGE.REMOVE' | translate }}
+          </button>
+        </div>
+      }
+
+      <button
+        type="button"
+        class="ft-drop image-tool__drop"
+        [class.image-tool__drop--compact]="!!source()"
+        [class.is-over]="dragging()"
+        (click)="openPicker()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <fa-icon
+          class="image-tool__drop-icon"
+          [icon]="icons.faFileArrowUp"
+          aria-hidden="true"
+        />
+        <span class="image-tool__drop-title">
+          {{ (source() ? 'IMAGE.CHANGE_FILE' : 'IMAGE.DROP_TITLE') | translate }}
+        </span>
+        <span class="ft-hint">
+          {{ (source() ? 'IMAGE.CHANGE_HINT' : 'IMAGE.DROP_HINT') | translate }}
+        </span>
+      </button>
+
+      <input
+        #picker
+        class="image-tool__file-input"
+        type="file"
+        accept="image/*"
+        tabindex="-1"
+        aria-hidden="true"
+        (change)="onPickerChange($event)"
+      />
+
+      <p class="ft-hint">{{ 'IMAGE.PRIVACY_LOCAL' | translate }}</p>
+
+      @if (status() === 'decoding') {
+        <p class="ft-row" role="status">
+          <span class="ft-spinner image-tool__spinner"></span>
+          <span class="ft-muted">{{ 'IMAGE.LOADING' | translate }}</span>
+        </p>
+      }
+
+      @if (hugeImage()) {
+        <div class="ft-alert ft-alert--warning" role="alert">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faTriangleExclamation"
+            aria-hidden="true"
+          />
+          <p class="image-tool__alert-text">
+            {{ 'IMAGE.WARN_MEGAPIXELS' | translate: { mp: megapixelCount() } }}
+          </p>
+        </div>
+      }
+
+      @if (source()) {
+        <fieldset class="ft-field image-tool__group">
+          <legend class="ft-label">{{ 'IMAGE.PRESET' | translate }}</legend>
+          <div class="ft-segmented">
+            @for (option of presetOptions; track option.id) {
+              <button
+                type="button"
+                class="ft-segmented__item"
+                [attr.aria-pressed]="preset() === option.id"
+                (click)="applyPreset(option.id)"
+              >
+                {{ option.labelKey | translate }}
+              </button>
+            }
+          </div>
+          <p class="ft-hint">{{ 'IMAGE.PRESET_HINT' | translate }}</p>
+        </fieldset>
+
+        <div class="ft-grid-2">
+          <div class="ft-field">
+            <label class="ft-label" for="image-max-width">
+              {{ 'IMAGE.MAX_WIDTH' | translate }}
+            </label>
+            <input
+              id="image-max-width"
+              class="ft-input ft-input--mono"
+              type="number"
+              min="0"
+              step="1"
+              inputmode="numeric"
+              [placeholder]="'IMAGE.BOUND_PLACEHOLDER' | translate"
+              [attr.aria-invalid]="tooLarge()"
+              [value]="maxWidthInput()"
+              (input)="onMaxWidthInput($event)"
+            />
+          </div>
+
+          <div class="ft-field">
+            <label class="ft-label" for="image-max-height">
+              {{ 'IMAGE.MAX_HEIGHT' | translate }}
+            </label>
+            <input
+              id="image-max-height"
+              class="ft-input ft-input--mono"
+              type="number"
+              min="0"
+              step="1"
+              inputmode="numeric"
+              [placeholder]="'IMAGE.BOUND_PLACEHOLDER' | translate"
+              [attr.aria-invalid]="tooLarge()"
+              [value]="maxHeightInput()"
+              (input)="onMaxHeightInput($event)"
+            />
+          </div>
+        </div>
+
+        <p class="ft-hint">{{ 'IMAGE.BOUND_HINT' | translate }}</p>
+
+        @if (tooLarge()) {
+          <div class="ft-alert ft-alert--danger" role="alert">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faTriangleExclamation"
+              aria-hidden="true"
+            />
+            <p class="image-tool__alert-text">
+              {{ 'IMAGE.ERROR_TOO_LARGE' | translate }}
+            </p>
+          </div>
+        } @else if (keepsDimensions()) {
+          <p class="ft-hint">{{ 'IMAGE.NO_UPSCALE' | translate }}</p>
+        }
+
+        <div class="ft-field">
+          <label class="ft-label" for="image-quality">
+            {{ 'IMAGE.QUALITY' | translate }}
+            <span class="ft-mono">{{ quality() }}%</span>
+          </label>
+          <input
+            id="image-quality"
+            class="ft-range"
+            type="range"
+            [min]="minQuality"
+            [max]="maxQuality"
+            step="1"
+            [disabled]="!lossy()"
+            [value]="quality()"
+            (input)="onQualityInput($event)"
+          />
+          <p class="ft-hint">
+            {{
+              (lossy() ? 'IMAGE.QUALITY_HINT' : 'IMAGE.QUALITY_PNG_NOTE') | translate
+            }}
+          </p>
+        </div>
+
+        <div class="ft-field">
+          <label class="ft-label" for="image-format">
+            {{ 'IMAGE.FORMAT' | translate }}
+          </label>
+          <select
+            id="image-format"
+            class="ft-select"
+            [value]="format()"
+            (change)="onFormatChange($event)"
+          >
+            @for (option of formatOptions; track option.id) {
+              <option [value]="option.id">{{ option.labelKey | translate }}</option>
+            }
+          </select>
+          @if (format() === 'jpeg') {
+            <p class="ft-hint">{{ 'IMAGE.FORMAT_JPEG_NOTE' | translate }}</p>
+          } @else if (format() === 'webp') {
+            <p class="ft-hint">{{ 'IMAGE.FORMAT_WEBP_NOTE' | translate }}</p>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="ft-panel ft-stack">
+      <div class="ft-panel__head">
+        <h2 class="ft-panel__title">{{ 'IMAGE.RESULT_TITLE' | translate }}</h2>
+        @if (sizeChange(); as change) {
+          @switch (change.kind) {
+            @case ('smaller') {
+              <span class="ft-chip ft-chip--success">
+                {{ 'IMAGE.SAVED_PERCENT' | translate: { percent: change.percent } }}
+              </span>
+            }
+            @case ('bigger') {
+              <span class="ft-chip ft-chip--danger">
+                {{ 'IMAGE.GREW' | translate }}
+              </span>
+            }
+            @default {
+              <span class="ft-chip">{{ 'IMAGE.SAVED_SAME' | translate }}</span>
+            }
+          }
+        }
+      </div>
+
+      @if (output(); as out) {
+        <output class="ft-kv image-tool__result">
+          <div class="ft-kv__row">
+            <span class="ft-kv__key">{{ 'IMAGE.OUTPUT_DIMENSIONS' | translate }}</span>
+            <span class="ft-kv__value ft-mono">
+              {{
+                'IMAGE.DIMENSIONS_VALUE'
+                  | translate: { width: out.width, height: out.height }
+              }}
+            </span>
+          </div>
+
+          <div class="ft-kv__row">
+            <span class="ft-kv__key">{{ 'IMAGE.OUTPUT_BYTES' | translate }}</span>
+            <span class="ft-kv__value ft-mono">{{ fileSize(out.bytes) }}</span>
+          </div>
+
+          @if (source(); as src) {
+            <div class="ft-kv__row">
+              <span class="ft-kv__key">
+                {{ 'IMAGE.ORIGINAL_DIMENSIONS' | translate }}
+              </span>
+              <span class="ft-kv__value ft-mono">
+                {{
+                  'IMAGE.DIMENSIONS_VALUE'
+                    | translate: { width: src.width, height: src.height }
+                }}
+              </span>
+            </div>
+
+            <div class="ft-kv__row">
+              <span class="ft-kv__key">{{ 'IMAGE.ORIGINAL_BYTES' | translate }}</span>
+              <span class="ft-kv__value ft-mono">{{ fileSize(src.bytes) }}</span>
+            </div>
+          }
+
+          <div class="ft-kv__row">
+            <span class="ft-kv__key">{{ 'IMAGE.FORMAT_LABEL' | translate }}</span>
+            <span class="ft-kv__value ft-mono">{{ out.mime }}</span>
+          </div>
+        </output>
+
+        @if (sizeChange()?.kind === 'bigger') {
+          <p class="ft-hint">{{ 'IMAGE.GREW_HINT' | translate }}</p>
+        }
+
+        <div class="ft-toolbar">
+          <a
+            class="ft-btn ft-btn--primary"
+            [href]="out.url"
+            [attr.download]="downloadName()"
+          >
+            <fa-icon [icon]="icons.faDownload" aria-hidden="true" />
+            {{ 'IMAGE.DOWNLOAD' | translate }}
+          </a>
+          <span class="ft-hint ft-mono image-tool__filename">
+            {{ downloadName() }}
+          </span>
+        </div>
+      } @else {
+        <div class="image-tool__empty">
+          <fa-icon
+            class="image-tool__empty-icon"
+            [icon]="icons.faImage"
+            aria-hidden="true"
+          />
+          <p class="image-tool__empty-title">{{ 'IMAGE.EMPTY_TITLE' | translate }}</p>
+          <p class="ft-hint">{{ 'IMAGE.EMPTY_HINT' | translate }}</p>
+        </div>
+      }
+    </aside>
+  </div>
+
+  @if (source(); as src) {
+    <section class="ft-panel ft-stack">
+      <div class="ft-panel__head">
+        <h2 class="ft-panel__title">{{ 'IMAGE.PREVIEW_TITLE' | translate }}</h2>
+      </div>
+
+      <div class="ft-grid-2">
+        <figure class="image-tool__figure">
+          <figcaption class="ft-label">
+            {{ 'IMAGE.BEFORE' | translate }}
+            <span class="ft-muted ft-mono">
+              {{
+                'IMAGE.DIMENSIONS_VALUE'
+                  | translate: { width: src.width, height: src.height }
+              }}
+              · {{ fileSize(src.bytes) }}
+            </span>
+          </figcaption>
+          <div class="image-tool__frame">
+            @if (sourceUrl(); as url) {
+              <img [src]="url" [attr.alt]="'IMAGE.BEFORE_ALT' | translate" />
+            }
+          </div>
+        </figure>
+
+        <figure class="image-tool__figure">
+          <figcaption class="ft-label">
+            {{ 'IMAGE.AFTER' | translate }}
+            @if (output(); as out) {
+              <span class="ft-muted ft-mono">
+                {{
+                  'IMAGE.DIMENSIONS_VALUE'
+                    | translate: { width: out.width, height: out.height }
+                }}
+                · {{ fileSize(out.bytes) }}
+              </span>
+            }
+          </figcaption>
+          <div class="image-tool__frame">
+            @if (output(); as out) {
+              <img [src]="out.url" [attr.alt]="'IMAGE.AFTER_ALT' | translate" />
+            } @else if (busy()) {
+              <span class="ft-spinner"></span>
+            } @else {
+              <span class="ft-muted" aria-hidden="true">—</span>
+            }
+          </div>
+        </figure>
+      </div>
+    </section>
+  }
+
+  <section class="ft-panel ft-panel--flat ft-stack">
+    <h2 class="ft-panel__title">{{ 'IMAGE.PRIVACY_TITLE' | translate }}</h2>
+
+    <div class="ft-alert ft-alert--info">
+      <fa-icon class="ft-alert__icon" [icon]="icons.faLock" aria-hidden="true" />
+      <p class="image-tool__alert-text">{{ 'IMAGE.PRIVACY_LOCAL' | translate }}</p>
+    </div>
+
+    <div class="ft-alert ft-alert--success">
+      <fa-icon class="ft-alert__icon" [icon]="icons.faCircleCheck" aria-hidden="true" />
+      <p class="image-tool__alert-text">{{ 'IMAGE.PRIVACY_EXIF' | translate }}</p>
+    </div>
+  </section>
+</app-tool-shell>

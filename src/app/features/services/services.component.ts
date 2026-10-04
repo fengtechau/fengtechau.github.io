@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
   faClipboardCheck,
@@ -12,9 +12,9 @@ import {
   faScrewdriverWrench,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
+import { SeoService } from '../../core/services/seo.service';
 
 type Tone = 'blue' | 'green' | 'orange';
 
@@ -41,9 +41,8 @@ interface ProcessStep {
   templateUrl: './services.component.html',
   styleUrl: './services.component.scss',
 })
-export class ServicesComponent {
-  private readonly appTitleService = inject(AppTitleService);
-  private readonly i18n = inject(TranslateService);
+export class ServicesComponent implements OnInit {
+  private readonly seo = inject(SeoService);
 
   protected readonly services: ServiceItem[] = [
     {
@@ -63,7 +62,7 @@ export class ServicesComponent {
     {
       icon: faRobot,
       tone: 'green',
-      image: '/assets/images/robot.jpg?auto=compress&cs=tinysrgb&w=1200',
+      image: '/assets/images/robot.jpg',
       altKey: 'HOME.SERVICE_AI_ALT',
       titleKey: 'HOME.SERVICE_AI_TITLE',
       textKey: 'HOME.SERVICE_AI_TEXT',
@@ -77,7 +76,7 @@ export class ServicesComponent {
     {
       icon: faDatabase,
       tone: 'orange',
-      image: '/assets/images/servers.jpg?auto=compress&cs=tinysrgb&w=1200',
+      image: '/assets/images/servers.jpg',
       altKey: 'HOME.SERVICE_DB_ALT',
       titleKey: 'HOME.SERVICE_DB_TITLE',
       textKey: 'HOME.SERVICE_DB_TEXT',
@@ -91,7 +90,7 @@ export class ServicesComponent {
     {
       icon: faCloud,
       tone: 'blue',
-      image: '/assets/images/routers.jpg?auto=compress&cs=tinysrgb&w=1200',
+      image: '/assets/images/routers.jpg',
       altKey: 'HOME.SERVICE_CLOUD_ALT',
       titleKey: 'HOME.SERVICE_CLOUD_TITLE',
       textKey: 'HOME.SERVICE_CLOUD_TEXT',
@@ -155,7 +154,7 @@ export class ServicesComponent {
     },
   ];
 
-  constructor() {
-    this.appTitleService.setTitle(this.i18n.instant('HOME.SERVICES_TITLE'));
+  ngOnInit(): void {
+    this.seo.setPage('HOME.SERVICES_TITLE', 'HOME.SERVICES_LEAD');
   }
 }

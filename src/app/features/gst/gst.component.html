@@ -1,0 +1,309 @@
+<app-tool-shell toolId="gst">
+  <div
+    class="gst__tabs ft-tabs"
+    role="tablist"
+    [attr.aria-label]="'GST.TABS_LABEL' | translate"
+  >
+    <button
+      type="button"
+      role="tab"
+      class="ft-tab"
+      id="gst-tab-calc"
+      aria-controls="gst-panel-calc"
+      [attr.aria-selected]="tab() === 'gst'"
+      [attr.tabindex]="tab() === 'gst' ? 0 : -1"
+      (click)="setTab('gst')"
+    >
+      {{ 'GST.TAB_GST' | translate }}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="ft-tab"
+      id="gst-tab-abn"
+      aria-controls="gst-panel-abn"
+      [attr.aria-selected]="tab() === 'abn'"
+      [attr.tabindex]="tab() === 'abn' ? 0 : -1"
+      (click)="setTab('abn')"
+    >
+      {{ 'GST.TAB_ABN' | translate }}
+    </button>
+  </div>
+
+  @if (tab() === 'gst') {
+    <div
+      class="gst__split ft-tool__split"
+      role="tabpanel"
+      id="gst-panel-calc"
+      aria-labelledby="gst-tab-calc"
+    >
+      <section class="ft-panel ft-stack">
+        <div class="ft-field">
+          <label class="ft-label" for="gst-amount">{{
+            'GST.AMOUNT_LABEL' | translate
+          }}</label>
+          <input
+            id="gst-amount"
+            class="ft-input ft-input--mono"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [placeholder]="'GST.AMOUNT_PLACEHOLDER' | translate"
+            [attr.aria-invalid]="amountInvalid()"
+            [value]="amountInput()"
+            (input)="onAmountInput($event)"
+          />
+          @if (amountInvalid()) {
+            <p class="ft-hint gst__error">{{ 'GST.ERROR_AMOUNT' | translate }}</p>
+          }
+        </div>
+
+        <div class="ft-field">
+          <label class="ft-label" for="gst-rate">
+            {{ 'GST.RATE_LABEL' | translate }}
+          </label>
+          <input
+            id="gst-rate"
+            class="ft-input ft-input--mono gst__rate"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [attr.aria-invalid]="rateInvalid()"
+            [attr.aria-describedby]="'gst-rate-hint'"
+            [value]="rateInput()"
+            (input)="onRateInput($event)"
+          />
+          <p class="ft-hint" id="gst-rate-hint">{{ 'GST.RATE_HINT' | translate }}</p>
+          @if (rateInvalid()) {
+            <p class="ft-hint gst__error">{{ 'GST.ERROR_RATE' | translate }}</p>
+          }
+        </div>
+
+        <div class="ft-field">
+          <span class="ft-label" id="gst-direction-label">{{
+            'GST.DIRECTION_LABEL' | translate
+          }}</span>
+          <div class="ft-segmented" role="group" aria-labelledby="gst-direction-label">
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="direction() === 'add'"
+              (click)="setDirection('add')"
+            >
+              {{ 'GST.DIRECTION_ADD' | translate }}
+            </button>
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="direction() === 'remove'"
+              (click)="setDirection('remove')"
+            >
+              {{ 'GST.DIRECTION_REMOVE' | translate }}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="ft-panel">
+        <div class="ft-panel__head">
+          <h2 class="ft-panel__title">{{ 'GST.RESULT_TITLE' | translate }}</h2>
+          <button
+            type="button"
+            class="ft-btn ft-btn--sm"
+            [class.ft-btn--success]="copiedBreakdown()"
+            [class.ft-btn--outline]="!copiedBreakdown()"
+            [disabled]="!breakdown()"
+            (click)="copyBreakdown()"
+          >
+            <fa-icon
+              [icon]="copiedBreakdown() ? icons.faCheck : icons.faCopy"
+              aria-hidden="true"
+            />
+            {{ (copiedBreakdown() ? 'GST.COPIED' : 'GST.COPY') | translate }}
+          </button>
+        </div>
+
+        <dl class="ft-kv" aria-live="polite">
+          <div class="ft-kv__row">
+            <dt class="ft-kv__key">{{ 'GST.EXCLUSIVE' | translate }}</dt>
+            <dd class="ft-kv__value">{{ exclusiveText() }}</dd>
+          </div>
+          <div class="ft-kv__row">
+            <dt class="ft-kv__key">{{ 'GST.GST_AMOUNT' | translate }}</dt>
+            <dd class="ft-kv__value">{{ gstText() }}</dd>
+          </div>
+          <div class="ft-kv__row">
+            <dt class="ft-kv__key">{{ 'GST.INCLUSIVE' | translate }}</dt>
+            <dd class="ft-kv__value ft-kv__value--lg">{{ inclusiveText() }}</dd>
+          </div>
+        </dl>
+
+        <p class="gst__formula ft-mono">{{ 'GST.FORMULA_LABEL' | translate }}</p>
+        <p class="gst__formula-code ft-mono">{{ formulaText() }}</p>
+        <p class="ft-hint">{{ 'GST.ROUNDING_NOTE' | translate }}</p>
+      </section>
+    </div>
+  } @else {
+    <div
+      class="gst__abn ft-tool__split ft-tool__split--aside"
+      role="tabpanel"
+      id="gst-panel-abn"
+      aria-labelledby="gst-tab-abn"
+    >
+      <section class="ft-panel ft-stack">
+        <div class="ft-field">
+          <label class="ft-label" for="gst-number">{{
+            'GST.NUMBER_LABEL' | translate
+          }}</label>
+          <input
+            id="gst-number"
+            class="ft-input ft-input--mono"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            [placeholder]="'GST.NUMBER_PLACEHOLDER' | translate"
+            [value]="numberInput()"
+            (input)="onNumberInput($event)"
+          />
+        </div>
+
+        <div class="ft-field">
+          <span class="ft-label" id="gst-type-label">{{
+            'GST.TYPE_LABEL' | translate
+          }}</span>
+          <div class="ft-segmented" role="group" aria-labelledby="gst-type-label">
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="numberType() === 'auto'"
+              (click)="setNumberType('auto')"
+            >
+              {{ 'GST.TYPE_AUTO' | translate }}
+            </button>
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="numberType() === 'abn'"
+              (click)="setNumberType('abn')"
+            >
+              {{ 'GST.TYPE_ABN' | translate }}
+            </button>
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="numberType() === 'acn'"
+              (click)="setNumberType('acn')"
+            >
+              {{ 'GST.TYPE_ACN' | translate }}
+            </button>
+          </div>
+        </div>
+
+        <div class="gst__samples">
+          <span class="ft-hint">{{ 'GST.SAMPLE_LABEL' | translate }}</span>
+          @for (sample of sampleNumbers(); track sample) {
+            <button
+              type="button"
+              class="ft-chip gst__sample"
+              (click)="useSample(sample)"
+            >
+              <span class="ft-mono">{{ sample }}</span>
+            </button>
+          }
+          @if (numberInput()) {
+            <button
+              type="button"
+              class="ft-btn ft-btn--sm ft-btn--ghost"
+              (click)="clearNumber()"
+            >
+              <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
+              {{ 'GST.CLEAR' | translate }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="ft-panel gst__result" aria-live="polite">
+        @if (numberResult(); as result) {
+          @if (result.valid) {
+            <div class="ft-alert ft-alert--success" role="status">
+              <fa-icon
+                class="ft-alert__icon"
+                [icon]="icons.faCircleCheck"
+                aria-hidden="true"
+              />
+              <div>
+                <strong>{{
+                  (result.type === 'acn' ? 'GST.VALID_ACN' : 'GST.VALID_ABN')
+                    | translate
+                }}</strong>
+                <p class="ft-mono gst__number">{{ formattedNumber() }}</p>
+              </div>
+            </div>
+          } @else {
+            <div class="ft-alert ft-alert--danger" role="alert">
+              <fa-icon
+                class="ft-alert__icon"
+                [icon]="icons.faTriangleExclamation"
+                aria-hidden="true"
+              />
+              <div>
+                <strong>{{ 'GST.INVALID_TITLE' | translate }}</strong>
+                <p class="gst__reason">{{ reasonKey() | translate }}</p>
+                @if (result.reason === 'checksum' && result.detail !== null) {
+                  <p class="ft-hint ft-mono">
+                    {{
+                      (result.type === 'acn' ? 'GST.DETAIL_ACN' : 'GST.DETAIL_ABN')
+                        | translate: { value: result.detail }
+                    }}
+                  </p>
+                }
+                @if (formattedNumber()) {
+                  <p class="ft-mono gst__number">{{ formattedNumber() }}</p>
+                }
+              </div>
+            </div>
+          }
+
+          @if (result.normalised) {
+            <button
+              type="button"
+              class="ft-btn ft-btn--secondary ft-btn--sm"
+              (click)="copyNumber()"
+            >
+              <fa-icon
+                [icon]="copiedNumber() ? icons.faCheck : icons.faCopy"
+                aria-hidden="true"
+              />
+              {{ (copiedNumber() ? 'GST.COPIED' : 'GST.COPY_NUMBER') | translate }}
+            </button>
+          }
+        } @else {
+          <p class="ft-muted">{{ 'GST.ABN_INTRO' | translate }}</p>
+        }
+
+        <div class="ft-alert ft-alert--warning gst__note">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faTriangleExclamation"
+            aria-hidden="true"
+          />
+          <div>
+            <p>{{ 'GST.VERIFY_NOTE' | translate }}</p>
+            <a
+              class="gst__lookup"
+              href="https://abr.business.gov.au/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ 'GST.LOOKUP_LINK' | translate }}
+              <fa-icon [icon]="icons.faUpRightFromSquare" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+
+        <p class="ft-hint">{{ 'GST.USES' | translate }}</p>
+      </section>
+    </div>
+  }
+</app-tool-shell>

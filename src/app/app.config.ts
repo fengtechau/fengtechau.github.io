@@ -1,5 +1,9 @@
 import { APP_INITIALIZER, ApplicationConfig, inject } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import {
+  provideRouter,
+  withInMemoryScrolling,
+  withViewTransitions,
+} from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -37,6 +41,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withInMemoryScrolling({ scrollPositionRestoration: 'enabled' }),
+      // Route changes cross-fade via the View Transitions API; the keyframes
+      // live in `styles.scss`. Browsers without support simply navigate.
+      withViewTransitions({ skipInitialTransition: true }),
     ),
     provideHttpClient(),
     provideTranslateService({ fallbackLang: 'en' }),

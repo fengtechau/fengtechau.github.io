@@ -1,0 +1,162 @@
+// Encoder & Decoder — layout only. Colour, spacing, radii and type all come
+// from the global tokens; nothing here hardcodes a value from the design
+// system.
+
+.enc-panel {
+  overflow: hidden;
+}
+
+.enc-panel__body {
+  padding-top: var(--ft-space-4);
+}
+
+.enc-tabs {
+  gap: 2px;
+}
+
+.enc-tab {
+  flex: 1 1 auto;
+}
+
+.enc-split {
+  align-items: start;
+}
+
+.enc-textarea {
+  max-height: 320px;
+}
+
+.enc-direction .ft-segmented {
+  align-self: start;
+}
+
+.enc-options {
+  display: grid;
+  gap: var(--ft-space-1);
+  margin: 0;
+  padding: var(--ft-space-4);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-alt);
+}
+
+.enc-options legend {
+  padding-inline: 4px;
+}
+
+.enc-options .ft-check {
+  align-items: flex-start;
+}
+
+.enc-options .ft-check > span {
+  display: grid;
+  gap: 2px;
+}
+
+.enc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-2);
+}
+
+.enc-output {
+  min-height: 140px;
+  max-height: 320px;
+}
+
+.enc-error {
+  margin-top: var(--ft-space-3);
+}
+
+// ------------------------------------------------------------
+// JWT
+// ------------------------------------------------------------
+
+.enc-warning {
+  margin-bottom: var(--ft-space-4);
+}
+
+.enc-jwt {
+  display: grid;
+  gap: var(--ft-space-4);
+}
+
+.enc-jwt__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-2);
+}
+
+.enc-jwt__grid {
+  gap: var(--ft-space-4);
+}
+
+.enc-claims {
+  display: grid;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface);
+  overflow: hidden;
+}
+
+.enc-claims__row {
+  display: grid;
+  grid-template-columns: minmax(3.5rem, auto) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px var(--ft-space-3);
+  padding: 10px var(--ft-space-4);
+  border-bottom: 1px solid var(--ft-border);
+}
+
+.enc-claims__row:last-child {
+  border-bottom: 0;
+}
+
+.enc-claims__name {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.enc-claims__value {
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.enc-claims__status {
+  grid-column: 2;
+}
+
+.enc-empty {
+  margin: 0;
+  font-size: var(--ft-text-sm);
+}
+
+@container (min-width: 620px) {
+  .enc-claims__row {
+    grid-template-columns: minmax(3.5rem, auto) minmax(0, 1fr) auto;
+  }
+
+  .enc-claims__status {
+    grid-column: 3;
+    justify-self: end;
+  }
+}
+
+@container (max-width: 420px) {
+  .enc-tab {
+    padding-inline: 10px;
+    font-size: var(--ft-text-xs);
+  }
+
+  .enc-actions {
+    width: 100%;
+  }
+
+  .enc-actions .ft-btn {
+    flex: 1 1 auto;
+  }
+}

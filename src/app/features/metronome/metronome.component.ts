@@ -22,7 +22,6 @@ import {
   faLightbulb,
   faMinus,
   faMoon,
-  faMusic,
   faPause,
   faPlay,
   faPlus,
@@ -32,9 +31,8 @@ import {
 } from '@fortawesome/free-solid-svg-icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
-import { LocaleService } from '../../core/services/locale.service';
 import { ModalComponent } from '../../shared/ui/modal/modal.component';
+import { ToolShellComponent } from '../../shared/ui/tool-shell/tool-shell.component';
 import { MetronomeService } from './metronome.service';
 import {
   CLICK_SOUNDS,
@@ -54,18 +52,29 @@ import {
   TapTempoTracker,
 } from './metronome.utils';
 
+/**
+ * Practice metronome.
+ *
+ * Timing, persistence and audio live in the services; this component owns the
+ * signals the panel renders and the keyboard transport shortcuts. The page
+ * chrome comes from the shared tool shell.
+ */
 @Component({
   selector: 'app-metronome',
   standalone: true,
-  imports: [CommonModule, FontAwesomeModule, TranslatePipe, ModalComponent],
+  imports: [
+    CommonModule,
+    FontAwesomeModule,
+    TranslatePipe,
+    ModalComponent,
+    ToolShellComponent,
+  ],
   templateUrl: './metronome.component.html',
-  styleUrls: ['./metronome.component.scss'],
+  styleUrl: './metronome.component.scss',
 })
 export class MetronomeComponent implements OnDestroy {
   protected readonly metro = inject(MetronomeService);
-  protected readonly locale = inject(LocaleService);
   private readonly i18n = inject(TranslateService);
-  private readonly appTitleService = inject(AppTitleService);
 
   readonly state = toSignal(this.metro.state$, {
     initialValue: this.metro.getState(),
@@ -81,7 +90,6 @@ export class MetronomeComponent implements OnDestroy {
     faMinus,
     faPlus,
     faHandPointer,
-    faMusic,
     faClock,
     faSave,
     faFilePen,
@@ -135,8 +143,6 @@ export class MetronomeComponent implements OnDestroy {
   private flashTimer: number | undefined;
 
   constructor() {
-    this.appTitleService.setTitle(this.i18n.instant('METRONOME.TITLE'));
-
     this.refreshPatterns();
 
     // Keep the BPM input in sync with programmatic changes (taps, keys).
@@ -170,20 +176,17 @@ export class MetronomeComponent implements OnDestroy {
 
   @HostListener('window:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (this.saveAsOpen() || this.deleteOpen()) {
+    // A modal owns the keyboard while it is open, and typing always wins.
+    if (document.querySelector('dialog[open]') || this.isTypingTarget(event.target)) {
       return;
     }
 
     const target = event.target as HTMLElement | null;
-    if (!target) {
-      return;
-    }
-    const tag = target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-      return;
-    }
     // Let buttons keep their native Space/Enter activation.
-    if (tag === 'BUTTON' && (event.code === 'Space' || event.code === 'Enter')) {
+    if (
+      target?.tagName === 'BUTTON' &&
+      (event.code === 'Space' || event.code === 'Enter')
+    ) {
       return;
     }
 
@@ -205,6 +208,18 @@ export class MetronomeComponent implements OnDestroy {
         this.tapTempo();
         break;
     }
+  }
+
+  /** True when the event came from a field the visitor is typing into. */
+  private isTypingTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) {
+      return false;
+    }
+    if (target.isContentEditable) {
+      return true;
+    }
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
   }
 
   // ============================================================
@@ -429,10 +444,6 @@ export class MetronomeComponent implements OnDestroy {
   // UI helpers
   // ============================================================
 
-  setLang(lang: 'en' | 'zh'): void {
-    this.locale.set(lang);
-  }
-
   formatElapsed(ms: number): string {
     const totalSec = Math.floor(ms / 1000);
     const min = Math.floor(totalSec / 60);
@@ -470,7 +481,6 @@ export class MetronomeComponent implements OnDestroy {
       'is-active': st.isRunning && st.currentBeatIndex === beat,
       'is-group-start':
         beat > 0 && st.accentBeats.includes(beat) && st.denominator === 8,
-      'is-downbeat-col': beat === 0,
     };
   }
 
@@ -483,14 +493,25 @@ export class MetronomeComponent implements OnDestroy {
     };
   }
 
+  /** Spoken name for a grid cell, built from the translated fragments. */
   cellAriaLabel(beat: number, level: number): string {
     const st = this.state();
-    const label = this.cellText(beat, level);
-    const beatLabel =
-      st.levelsPerBeat > 1 ? `Beat ${beat + 1}, step ${label}` : `Beat ${beat + 1}`;
-    return this.cellEnabled(beat, level)
-      ? `${beatLabel}, enabled`
-      : `${beatLabel}, muted`;
+    const state = this.i18n.instant(
+      this.cellEnabled(beat, level) ? 'METRONOME.CELL_ON' : 'METRONOME.CELL_OFF',
+    );
+
+    if (st.levelsPerBeat > 1) {
+      return this.i18n.instant('METRONOME.CELL_ARIA', {
+        beat: beat + 1,
+        step: this.cellText(beat, level),
+        state,
+      });
+    }
+
+    return this.i18n.instant('METRONOME.CELL_ARIA_PLAIN', {
+      beat: beat + 1,
+      state,
+    });
   }
 
   toggleCell(beat: number, level: number): void {

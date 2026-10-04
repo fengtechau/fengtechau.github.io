@@ -16,6 +16,13 @@ out-tsc/
 # Angular cache
 .angular/
 
+# Translation fragments staged by parallel tool work, merged into
+# src/assets/i18n by scripts/merge-i18n.mjs
+i18n-staging/
+
+# Verification artefacts (screenshots, axe reports)
+docs/audit/
+
 # Logs and temp files
 *.log
 *.tmp

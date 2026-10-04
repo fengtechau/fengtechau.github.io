@@ -1,0 +1,81 @@
+.ft-tool__heading {
+  min-width: 0;
+}
+
+.ft-crumbs__sep {
+  font-size: 0.6rem;
+  opacity: 0.65;
+}
+
+.ft-related {
+  margin-top: var(--ft-space-7);
+  padding-top: var(--ft-space-5);
+  border-top: 1px solid var(--ft-border);
+}
+
+.ft-related__title {
+  margin: 0 0 var(--ft-space-4);
+  color: var(--ft-text-muted);
+  font-family: var(--ft-font-mono);
+  font-size: var(--ft-text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--ft-tracking-wide);
+  text-transform: uppercase;
+}
+
+.ft-related__grid {
+  display: grid;
+  gap: var(--ft-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+
+.ft-related__card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 15px;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface);
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+  font-weight: 600;
+  transition:
+    border-color var(--ft-transition),
+    box-shadow var(--ft-transition),
+    transform var(--ft-transition);
+}
+
+.ft-related__card:hover {
+  border-color: var(--ft-border-strong);
+  box-shadow: var(--ft-shadow-sm);
+  color: var(--ft-text);
+  transform: translateY(-2px);
+}
+
+.ft-related__icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  font-size: 0.85rem;
+}
+
+.ft-related__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ft-related__arrow {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--ft-text-muted);
+  font-size: 0.75rem;
+  transition: transform var(--ft-transition);
+}
+
+.ft-related__card:hover .ft-related__arrow {
+  color: var(--ft-brand);
+  transform: translateX(3px);
+}

@@ -26,6 +26,31 @@ export const CASE_LABELS: Record<CaseKind, string> = {
 };
 
 /**
+ * Translation keys for the case names that are prose. The identifiers
+ * (`camelCase`, `kebab-case`, `snake_case`, `PascalCase`, `dot.case`) read the
+ * same in every language, so those keep the literal label above.
+ */
+export const CASE_LABEL_KEYS: Partial<Record<CaseKind, string>> = {
+  upper: 'TOOLS.CASE_UPPER',
+  lower: 'TOOLS.CASE_LOWER',
+  title: 'TOOLS.CASE_TITLE',
+};
+
+export interface TextStats {
+  characters: number;
+  words: number;
+}
+
+/** Character and word counts for the result summary. */
+export function textStats(text: string): TextStats {
+  const trimmed = text.trim();
+  return {
+    characters: text.length,
+    words: trimmed ? trimmed.split(/\s+/).length : 0,
+  };
+}
+
+/**
  * Pure text conversion — no framework dependencies, fully unit-tested.
  * Empty input returns an empty string.
  */
@@ -50,6 +75,16 @@ export function convertCase(text: string, kind: CaseKind): string {
     case 'pascal':
       return pascalCase(text);
     case 'dot':
-      return text.replace(/\s+/g, '.');
+      // Splitting on word boundaries like every other kind, so `fooBar`,
+      // `foo-bar` and `foo bar` all collapse to the same dotted form instead
+      // of leaving punctuation and inner capitals in place.
+      return text
+        .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+        .replace(/[^A-Za-z0-9]+/g, ' ')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean)
+        .join('.')
+        .toLowerCase();
   }
 }

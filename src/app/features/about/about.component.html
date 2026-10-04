@@ -6,7 +6,7 @@
       </h1>
       <p>{{ 'HOME.ABOUT_P1' | translate }}</p>
       <p>{{ 'HOME.ABOUT_P2' | translate }}</p>
-      <div class="about__note">
+      <div class="about__note ft-panel">
         <fa-icon [icon]="icons.faQuoteLeft" aria-hidden="true" />
         <blockquote>“{{ 'HOME.ABOUT_QUOTE' | translate }}”</blockquote>
       </div>
@@ -16,7 +16,7 @@
       <img
         class="about__figure-img"
         src="/assets/images/About/about-fengtech.jpg"
-        alt="FengTech consultant helping a client"
+        [attr.alt]="'HOME.ABOUT_IMG_ALT' | translate"
         loading="lazy"
       />
       <div class="about__badge" aria-hidden="true">
@@ -27,14 +27,14 @@
               d="M70 70 m -50 0 a 50 50 0 1 1 100 0 a 50 50 0 1 1 -100 0"
             />
           </defs>
-          <g class="about__badge-spin" #badgeRing>
+          <g #badgeRing>
             <text class="about__badge-text">
               <textPath
                 href="#about-ring"
                 textLength="314"
                 lengthAdjust="spacingAndGlyphs"
               >
-                FAST · AI-DRIVEN · LOW COST · FIXED RIGHT ·
+                {{ 'HOME.ABOUT_BADGE_TEXT' | translate }}
               </textPath>
             </text>
           </g>
@@ -45,13 +45,13 @@
   </div>
 </section>
 
-<section class="ft-section ft-section--alt" aria-labelledby="faq-title">
+<section class="ft-section ft-section--alt ft-in" aria-labelledby="faq-title">
   <div class="ft-container faq">
     <h2 id="faq-title" class="ft-section__title">{{ 'HOME.FAQ_TITLE' | translate }}</h2>
 
     <div class="faq__list">
       @for (faq of faqs; track faq.qKey) {
-        <details class="faq__item">
+        <details class="faq__item ft-card">
           <summary class="faq__question">
             <span>{{ faq.qKey | translate }}</span>
             <fa-icon

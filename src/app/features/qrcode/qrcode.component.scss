@@ -1,0 +1,131 @@
+// Layout only — colour, type, radius and elevation come from the tokens in
+// src/styles.scss. Panels, fields, buttons, tabs, chips and alerts are reused
+// straight from the design system.
+
+// --- Content-type tabs ---------------------------------------------------
+.qr-tabs {
+  margin-bottom: var(--ft-space-3);
+  overflow-x: auto;
+}
+
+.qr-tabs__desc {
+  margin: 0 0 var(--ft-space-4);
+  font-size: var(--ft-text-sm);
+  line-height: 1.5;
+}
+
+.qr-panel {
+  scroll-margin-top: var(--ft-space-6);
+}
+
+.qr-panel:focus-visible {
+  outline-offset: 6px;
+}
+
+// --- Preview -------------------------------------------------------------
+.qr-stage {
+  display: grid;
+  place-items: center;
+  gap: var(--ft-space-3);
+  min-height: 160px;
+  padding: var(--ft-space-3);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-sunken);
+}
+
+// Checkerboard behind the code so a transparent background is obvious.
+.qr-stage--checker {
+  background-color: var(--ft-surface);
+  background-image:
+    linear-gradient(45deg, var(--ft-surface-sunken) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--ft-surface-sunken) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--ft-surface-sunken) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--ft-surface-sunken) 75%);
+  background-size: 18px 18px;
+  background-position:
+    0 0,
+    0 9px,
+    9px -9px,
+    -9px 0;
+}
+
+.qr-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 100%;
+  border-radius: var(--ft-radius-xs);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.qr-frame canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--ft-radius-xs);
+  image-rendering: pixelated;
+}
+
+.qr-stage__empty {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-sm);
+  text-align: center;
+}
+
+.qr-error {
+  margin-top: var(--ft-space-3);
+}
+
+.qr-actions {
+  margin-top: var(--ft-space-4);
+}
+
+// --- Options -------------------------------------------------------------
+.qr-mono-value {
+  font-family: var(--ft-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.qr-color {
+  height: 42px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.qr-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.qr-color::-webkit-color-swatch {
+  border: 0;
+  border-radius: var(--ft-radius-xs);
+}
+
+.qr-color:disabled {
+  cursor: not-allowed;
+}
+
+// --- Encoded payload -----------------------------------------------------
+.qr-output {
+  min-height: 72px;
+}
+
+.qr-output--empty {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-family: var(--ft-font-sans);
+}
+
+@media (max-width: 420px) {
+  .qr-actions .ft-btn {
+    flex: 1 1 100%;
+  }
+}

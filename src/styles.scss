@@ -1,92 +1,142 @@
 // ============================================================
 // FengTech — Global design system
-// Single source of truth for color, typography, spacing,
-// radius, shadow and interaction states used across the site.
-// Two color series are defined: the default light tokens on
-// `:root`, and a dark series on `[data-theme='dark']`. Every
-// component — including the metronome — consumes only tokens.
+// ------------------------------------------------------------
+// Single source of truth for colour, typography, spacing,
+// radius, elevation, motion and the control kit used across
+// the company pages and every free tool.
+//
+// Two colour series are defined: the light series on `:root`
+// and the dark series on `[data-theme='dark']`. Components
+// consume tokens only — never raw hex — so a series change
+// propagates everywhere, metronome included.
+//
+// Layer order (top wins for utilities, tokens always win):
+//   1. tokens      --ft-*
+//   2. base        element defaults
+//   3. primitives  .ft-container, .ft-section, .ft-panel …
+//   4. controls    .ft-btn, .ft-input, .ft-segmented …
+//   5. effects     .ft-glass, .ft-scan, .ft-in …
 // ============================================================
 
 // ------------------------------------------------------------
-// Design tokens — light series (default)
+// 1. Design tokens — light series (default)
 // ------------------------------------------------------------
 :root {
   color-scheme: light;
 
-  // Brand
-  --ft-brand: #2d6ae3;
-  --ft-brand-hover: #1f55c7;
+  // -- Brand ------------------------------------------------
+  // `--ft-brand` is the fill/large-text colour; `--ft-brand-text` is the
+  // darker variant guaranteed to clear 4.5:1 on `--ft-brand-soft` and on
+  // white, so brand-coloured *body* text never fails WCAG 1.4.3.
+  --ft-brand: #2f6ae8;
+  --ft-brand-hover: #1f55c9;
   --ft-brand-active: #17439f;
-  --ft-brand-soft: #eaf0fe;
-  --ft-accent: #00c2a8;
-  --ft-accent-strong: #0a9e88;
-  --ft-accent-soft: #e0f7f1;
+  --ft-brand-text: #2559cc;
+  --ft-brand-soft: #e9f0ff;
+  --ft-brand-contrast: #ffffff;
+  // Neon green stays for dots, hairlines and glows; text uses the darker mix.
+  --ft-accent: #00bfa5;
+  --ft-accent-strong: #087a69;
+  --ft-accent-soft: #ddf7f1;
   --ft-violet: #7c3aed;
-  --ft-violet-soft: #f1e9fe;
+  --ft-violet-soft: #f2e9fe;
 
-  // Neutrals
-  --ft-bg: #f4f6fa;
+  // -- Neutrals ---------------------------------------------
+  --ft-bg: #f5f7fc;
   --ft-surface: #ffffff;
-  --ft-surface-alt: #f8fafc;
+  --ft-surface-alt: #f7f9fd;
+  --ft-surface-sunken: #eef2f9;
   --ft-surface-raised: #ffffff;
-  --ft-text: #0f172a;
-  --ft-text-secondary: #475569;
-  --ft-text-muted: #7c8aa0;
-  --ft-border: #e2e8f0;
-  --ft-border-strong: #cbd5e1;
-  --ft-header-bg: rgba(255, 255, 255, 0.88);
-  --ft-backdrop: rgba(15, 23, 42, 0.32);
+  --ft-text: #0d1526;
+  --ft-text-secondary: #46566e;
+  // 5.16:1 on white, 4.81:1 on `--ft-bg` — the previous #71808f was 4.05:1.
+  --ft-text-muted: #5f6f80;
+  --ft-border: #e3e9f2;
+  --ft-border-strong: #c9d4e4;
+  --ft-header-bg: rgba(255, 255, 255, 0.82);
+  --ft-backdrop: rgba(11, 18, 32, 0.34);
 
-  // Tech-theme surface layers
-  --ft-glass-bg: rgba(255, 255, 255, 0.78);
-  --ft-glass-bg-strong: rgba(255, 255, 255, 0.92);
-  --ft-glass-border: rgba(15, 23, 42, 0.08);
+  // -- Translucent surface layers ---------------------------
+  --ft-glass-bg: rgba(255, 255, 255, 0.76);
+  --ft-glass-bg-strong: rgba(255, 255, 255, 0.93);
+  --ft-glass-border: rgba(13, 21, 38, 0.08);
   --ft-glass-blur: 16px;
 
-  // Grid overlay (blueprint / HUD lines)
-  --ft-grid-line: rgba(45, 106, 227, 0.11);
-  --ft-mesh: radial-gradient(
-    circle at 18% 0%,
-    rgba(45, 106, 227, 0.16),
-    transparent 44%
-  );
-  --ft-halo-anchor: radial-gradient(circle, rgba(45, 106, 227, 0.22), transparent 70%);
-  --ft-halo-accent: radial-gradient(circle, rgba(0, 194, 168, 0.2), transparent 70%);
+  // -- Backdrops (blueprint / HUD lines) --------------------
+  --ft-grid-line: rgba(47, 106, 232, 0.1);
+  --ft-halo-anchor: radial-gradient(circle, rgba(47, 106, 232, 0.22), transparent 70%);
+  --ft-halo-accent: radial-gradient(circle, rgba(0, 191, 165, 0.2), transparent 70%);
 
-  // HUD frames
-  --ft-frame-line: rgba(45, 106, 227, 0.28);
-  --ft-scan-line: rgba(45, 106, 227, 0.14);
+  // Aurora mesh — the signature "AI product" backdrop.
+  --ft-aurora:
+    radial-gradient(46% 60% at 12% 4%, rgba(47, 106, 232, 0.18), transparent 68%),
+    radial-gradient(38% 52% at 88% 12%, rgba(124, 58, 237, 0.14), transparent 66%),
+    radial-gradient(52% 62% at 62% 96%, rgba(0, 191, 165, 0.14), transparent 70%);
 
-  // Glows — deliberate but restrained on light backgrounds
-  --ft-glow-brand: 0 14px 34px -16px rgba(45, 106, 227, 0.5);
-  --ft-glow-accent: 0 14px 34px -16px rgba(0, 194, 168, 0.45);
-  --ft-glow-ring: 0 0 0 1px rgba(45, 106, 227, 0.2);
+  // Film grain, painted above gradients to remove banding.
+  --ft-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  --ft-noise-opacity: 0.035;
 
-  // Signals & text effects
-  --ft-signal: #00c2a8;
-  --ft-signal-soft: rgba(0, 194, 168, 0.16);
-  --ft-gradient-text: linear-gradient(100deg, #17439f 0%, #2d6ae3 46%, #00c2a8 100%);
-  --ft-gradient-brand: linear-gradient(135deg, #2d6ae3 0%, #17439f 100%);
+  // -- HUD frames -------------------------------------------
+  --ft-frame-line: rgba(47, 106, 232, 0.26);
+  --ft-scan-line: rgba(47, 106, 232, 0.14);
 
-  // Feedback
-  --ft-danger: #e5484d;
-  --ft-danger-strong: #c92a2f;
+  // -- Glows ------------------------------------------------
+  --ft-glow-brand: 0 14px 34px -16px rgba(47, 106, 232, 0.5);
+  --ft-glow-accent: 0 14px 34px -16px rgba(0, 191, 165, 0.45);
+  --ft-glow-violet: 0 14px 34px -16px rgba(124, 58, 237, 0.5);
+
+  // -- Signals & text effects -------------------------------
+  --ft-signal: #00bfa5;
+  --ft-signal-soft: rgba(0, 191, 165, 0.16);
+  // Signal-coloured type needs the darker mix; the neon fails as text.
+  --ft-signal-text: #0d7d6c;
+  --ft-gradient-text: linear-gradient(100deg, #17439f 0%, #2f6ae8 46%, #0d7d6c 100%);
+  --ft-gradient-brand: linear-gradient(135deg, #2f6ae8 0%, #17439f 100%);
+  --ft-gradient-accent: linear-gradient(135deg, #0d7d6c 0%, #087a69 100%);
+
+  // -- Feedback ---------------------------------------------
+  --ft-danger: #c62f39;
+  --ft-danger-strong: #a8232c;
   --ft-danger-soft: #fdecec;
-  --ft-success: #179a57;
-  --ft-success-soft: #e6f6ed;
-  --ft-warning: #e8930c;
-  --ft-warning-strong: #c77b06;
-  --ft-warning-soft: #fdf3e3;
+  --ft-danger-text: #c62f39;
+  --ft-success: #0f7d4a;
+  --ft-success-strong: #0b6b3e;
+  --ft-success-soft: #e4f6ec;
+  --ft-success-text: #0d7444;
+  --ft-warning: #d98305;
+  --ft-warning-strong: #9c5802;
+  --ft-warning-soft: #fdf3e2;
+  // Foreground for filled success / danger / brand surfaces.
+  --ft-on-success: #ffffff;
+  --ft-on-danger: #ffffff;
+  --ft-info-soft: #e9f0ff;
 
-  // Typography
+  // -- Typography -------------------------------------------
   --ft-font-sans:
-    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    'Noto Sans SC', sans-serif;
+    'Geist', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', Arial, sans-serif;
   --ft-font-mono:
-    'SFMono-Regular', ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono',
-    monospace;
+    'Geist Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas,
+    'Liberation Mono', monospace;
 
-  // Spacing scale (4px base)
+  // Fluid type scale — one ramp, no per-component font-size guesswork.
+  --ft-text-2xs: 0.7rem;
+  --ft-text-xs: 0.78rem;
+  --ft-text-sm: 0.875rem;
+  --ft-text-base: 1rem;
+  --ft-text-lg: clamp(1.05rem, 0.35vw + 0.98rem, 1.16rem);
+  --ft-text-xl: clamp(1.2rem, 0.7vw + 1.06rem, 1.45rem);
+  --ft-text-2xl: clamp(1.45rem, 1.4vw + 1.15rem, 1.95rem);
+  --ft-text-3xl: clamp(1.8rem, 2.4vw + 1.25rem, 2.7rem);
+  --ft-text-4xl: clamp(2.2rem, 4vw + 1.2rem, 3.9rem);
+  --ft-leading-tight: 1.14;
+  --ft-leading-snug: 1.32;
+  --ft-leading-normal: 1.62;
+  --ft-tracking-tight: -0.022em;
+  --ft-tracking-wide: 0.14em;
+
+  // -- Spacing scale (4px base) -----------------------------
   --ft-space-1: 0.25rem;
   --ft-space-2: 0.5rem;
   --ft-space-3: 0.75rem;
@@ -95,139 +145,169 @@
   --ft-space-6: 2rem;
   --ft-space-7: 3rem;
   --ft-space-8: 4rem;
+  --ft-space-9: 6rem;
 
-  // Radii
-  --ft-radius-sm: 8px;
-  --ft-radius-md: 12px;
+  // -- Radii ------------------------------------------------
+  --ft-radius-xs: 6px;
+  --ft-radius-sm: 9px;
+  --ft-radius-md: 13px;
   --ft-radius-lg: 18px;
+  --ft-radius-xl: 26px;
   --ft-radius-full: 999px;
 
-  // Shadows
-  --ft-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-  --ft-shadow-md: 0 4px 8px rgba(16, 24, 40, 0.06), 0 12px 24px rgba(16, 24, 40, 0.08);
-  --ft-shadow-lg: 0 12px 24px rgba(16, 24, 40, 0.1), 0 32px 64px rgba(16, 24, 40, 0.12);
+  // -- Elevation (layered, two-light-source shadows) --------
+  --ft-shadow-sm: 0 1px 2px rgba(13, 21, 38, 0.05), 0 1px 3px rgba(13, 21, 38, 0.07);
+  --ft-shadow-md:
+    0 4px 8px rgba(13, 21, 38, 0.05), 0 14px 28px -8px rgba(13, 21, 38, 0.1);
+  --ft-shadow-lg:
+    0 12px 24px -8px rgba(13, 21, 38, 0.1), 0 36px 68px -20px rgba(13, 21, 38, 0.16);
+  --ft-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
-  // Focus & motion
-  --ft-focus-ring: 0 0 0 3px rgba(45, 106, 227, 0.3);
+  // -- Focus & motion ---------------------------------------
+  --ft-focus-ring: 0 0 0 3px rgba(47, 106, 232, 0.32);
+  --ft-focus-ring-inset: inset 0 0 0 1px var(--ft-surface);
+  --ft-focus-outline: 2px solid var(--ft-brand);
   --ft-transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
+  --ft-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ft-ease-spring: cubic-bezier(0.34, 1.42, 0.5, 1);
+
+  // -- Layout ------------------------------------------------
+  --ft-shell-max: 1280px;
+  --ft-gutter: clamp(16px, 4vw, 24px);
+  --ft-header-height: 62px;
+
+  // -- Stacking order ----------------------------------------
+  --ft-z-scrim: 99;
+  --ft-z-header: 100;
+  --ft-z-drawer: 102;
+  --ft-z-modal: 1050;
+  --ft-z-toast: 1200;
+  --ft-z-skip: 2000;
 }
 
 // ------------------------------------------------------------
-// Design tokens — dark series
+// 2. Design tokens — dark series
 // ------------------------------------------------------------
 [data-theme='dark'] {
   color-scheme: dark;
 
-  // Brand (lifted for contrast on dark surfaces)
-  --ft-brand: #5b8def;
-  --ft-brand-hover: #7aa3f5;
-  --ft-brand-active: #86acf7;
-  --ft-brand-soft: rgba(91, 141, 239, 0.16);
-  --ft-accent: #2ad4bc;
-  --ft-accent-strong: #4de0cb;
-  --ft-accent-soft: rgba(42, 212, 188, 0.14);
-  --ft-violet: #b18cff;
-  --ft-violet-soft: rgba(177, 140, 255, 0.14);
+  // -- Brand (lifted for contrast on dark surfaces) ---------
+  --ft-brand: #6d9bff;
+  --ft-brand-hover: #8db2ff;
+  --ft-brand-active: #a8c5ff;
+  --ft-brand-text: #8db2ff;
+  --ft-brand-soft: rgba(109, 155, 255, 0.16);
+  // Explicit near-black rather than `var(--ft-text)`: a token indirection
+  // across series silently resolves against the light value.
+  --ft-brand-contrast: #080c15;
+  --ft-accent: #35dcc2;
+  --ft-accent-strong: #63e8d3;
+  --ft-accent-soft: rgba(53, 220, 194, 0.14);
+  --ft-violet: #b58cff;
+  --ft-violet-soft: rgba(181, 140, 255, 0.15);
 
-  // Neutrals — deep space blues instead of flat grey
-  --ft-bg: #0d1420;
-  --ft-surface: #141d2e;
-  --ft-surface-alt: #0a111d;
-  --ft-surface-raised: #1a2540;
-  --ft-text: #e8edf7;
-  --ft-text-secondary: #c3ccda;
-  --ft-text-muted: #8fa0b8;
-  --ft-border: #263246;
-  --ft-border-strong: #38465e;
-  --ft-header-bg: rgba(13, 20, 32, 0.88);
-  --ft-backdrop: rgba(2, 6, 16, 0.62);
+  // -- Neutrals — deep space blues, layered, never flat grey
+  --ft-bg: #080c15;
+  --ft-surface: #101728;
+  --ft-surface-alt: #0b111e;
+  --ft-surface-sunken: #05080f;
+  --ft-surface-raised: #172136;
+  --ft-text: #eef2fa;
+  --ft-text-secondary: #c0cad9;
+  --ft-text-muted: #8b9ab1;
+  --ft-border: #212c42;
+  --ft-border-strong: #36435d;
+  --ft-header-bg: rgba(8, 12, 21, 0.78);
+  --ft-backdrop: rgba(2, 5, 12, 0.66);
 
-  // Tech-theme surface layers
-  --ft-glass-bg: rgba(20, 29, 46, 0.62);
-  --ft-glass-bg-strong: rgba(20, 29, 46, 0.88);
-  --ft-glass-border: rgba(140, 175, 255, 0.14);
+  // -- Translucent surface layers ---------------------------
+  --ft-glass-bg: rgba(16, 23, 40, 0.6);
+  --ft-glass-bg-strong: rgba(16, 23, 40, 0.9);
+  --ft-glass-border: rgba(150, 180, 255, 0.13);
   --ft-glass-blur: 18px;
 
-  // Grid overlay (blueprint / HUD lines)
-  --ft-grid-line: rgba(120, 165, 255, 0.09);
-  --ft-mesh: radial-gradient(
-    circle at 18% 0%,
-    rgba(91, 141, 239, 0.22),
-    transparent 46%
-  );
-  --ft-halo-anchor: radial-gradient(circle, rgba(91, 141, 239, 0.4), transparent 70%);
-  --ft-halo-accent: radial-gradient(circle, rgba(42, 212, 188, 0.34), transparent 70%);
+  // -- Backdrops (blueprint / HUD lines) --------------------
+  --ft-grid-line: rgba(130, 168, 255, 0.075);
+  --ft-halo-anchor: radial-gradient(circle, rgba(109, 155, 255, 0.38), transparent 70%);
+  --ft-halo-accent: radial-gradient(circle, rgba(53, 220, 194, 0.32), transparent 70%);
 
-  // HUD frames
-  --ft-frame-line: rgba(120, 175, 255, 0.3);
-  --ft-scan-line: rgba(120, 175, 255, 0.18);
+  --ft-aurora:
+    radial-gradient(46% 60% at 12% 4%, rgba(109, 155, 255, 0.24), transparent 68%),
+    radial-gradient(38% 52% at 88% 12%, rgba(181, 140, 255, 0.18), transparent 66%),
+    radial-gradient(52% 62% at 62% 96%, rgba(53, 220, 194, 0.16), transparent 70%);
 
-  // Glows — neon on dark surfaces
-  --ft-glow-brand: 0 18px 44px -18px rgba(91, 141, 239, 0.75);
-  --ft-glow-accent: 0 18px 44px -18px rgba(42, 212, 188, 0.6);
-  --ft-glow-ring: 0 0 0 1px rgba(120, 165, 255, 0.28);
+  --ft-noise-opacity: 0.05;
 
-  // Signals & text effects
-  --ft-signal: #2ad4bc;
-  --ft-signal-soft: rgba(42, 212, 188, 0.18);
-  --ft-gradient-text: linear-gradient(100deg, #a8c4ff 0%, #5b8def 40%, #2ad4bc 100%);
-  --ft-gradient-brand: linear-gradient(135deg, #5b8def 0%, #7c5cf0 100%);
+  // -- HUD frames -------------------------------------------
+  --ft-frame-line: rgba(130, 178, 255, 0.28);
+  --ft-scan-line: rgba(130, 178, 255, 0.18);
 
-  // Feedback
-  --ft-danger: #ff6471;
-  --ft-danger-strong: #ff7d88;
-  --ft-danger-soft: rgba(255, 100, 113, 0.14);
-  --ft-success: #34c97c;
-  --ft-success-soft: rgba(52, 201, 124, 0.14);
-  --ft-warning: #f5a623;
-  --ft-warning-strong: #ffb63d;
-  --ft-warning-soft: rgba(245, 166, 35, 0.14);
+  // -- Glows — neon on dark surfaces ------------------------
+  --ft-glow-brand: 0 18px 44px -18px rgba(109, 155, 255, 0.7);
+  --ft-glow-accent: 0 18px 44px -18px rgba(53, 220, 194, 0.55);
+  --ft-glow-violet: 0 18px 44px -18px rgba(181, 140, 255, 0.55);
 
-  // Shadows (deeper on dark backgrounds)
-  --ft-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4), 0 1px 3px rgba(0, 0, 0, 0.35);
-  --ft-shadow-md: 0 4px 8px rgba(0, 0, 0, 0.4), 0 12px 24px rgba(0, 0, 0, 0.35);
-  --ft-shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.5), 0 32px 64px rgba(0, 0, 0, 0.45);
+  // -- Signals & text effects -------------------------------
+  --ft-signal: #35dcc2;
+  --ft-signal-soft: rgba(53, 220, 194, 0.18);
+  --ft-signal-text: #35dcc2;
+  --ft-gradient-text: linear-gradient(100deg, #c2d6ff 0%, #6d9bff 40%, #35dcc2 100%);
+  --ft-gradient-brand: linear-gradient(135deg, #6d9bff 0%, #8b5cf6 100%);
+  --ft-gradient-accent: linear-gradient(135deg, #35dcc2 0%, #2aa8ff 100%);
 
-  // Focus
-  --ft-focus-ring: 0 0 0 3px rgba(91, 141, 239, 0.35);
-}
+  // -- Feedback ---------------------------------------------
+  --ft-danger: #ff6b78;
+  --ft-danger-strong: #ff8a95;
+  --ft-danger-soft: rgba(255, 107, 120, 0.13);
+  --ft-danger-text: #ff8a95;
+  --ft-success: #3ad184;
+  --ft-success-strong: #6ee2a6;
+  --ft-success-soft: rgba(58, 209, 132, 0.13);
+  --ft-success-text: #3ad184;
+  --ft-warning: #f7ab3c;
+  --ft-warning-strong: #ffc266;
+  --ft-warning-soft: rgba(247, 171, 60, 0.13);
+  // Dark ink on the bright neon fills, not white.
+  --ft-on-success: #080c15;
+  --ft-on-danger: #080c15;
+  --ft-info-soft: rgba(109, 155, 255, 0.16);
 
-// Bootstrap 5.3 theme alignment (Bootstrap components read these variables)
-:root {
-  --bs-primary: var(--ft-brand);
-  --bs-primary-rgb: 45, 106, 227;
-  --bs-link-color: var(--ft-brand);
-  --bs-link-hover-color: var(--ft-brand-hover);
-  --bs-body-font-family: var(--ft-font-sans);
-  --bs-body-color: var(--ft-text);
-  --bs-body-bg: var(--ft-bg);
-  --bs-border-color: var(--ft-border);
-  --bs-border-radius: var(--ft-radius-sm);
-  --bs-border-radius-sm: var(--ft-radius-sm);
-  --bs-border-radius-lg: var(--ft-radius-md);
-  --bs-btn-border-radius: var(--ft-radius-sm);
-  --bs-btn-border-radius-sm: var(--ft-radius-sm);
-  --bs-btn-border-radius-lg: var(--ft-radius-md);
-  --bs-btn-focus-box-shadow: var(--ft-focus-ring);
-  --bs-input-btn-focus-box-shadow: var(--ft-focus-ring);
-  --bs-secondary-color: var(--ft-text-secondary);
+  // -- Elevation — deep, with a whisper of rim light --------
+  --ft-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --ft-shadow-md: 0 4px 10px rgba(0, 0, 0, 0.42), 0 16px 30px -10px rgba(0, 0, 0, 0.5);
+  --ft-shadow-lg:
+    0 14px 28px -8px rgba(0, 0, 0, 0.55), 0 44px 80px -24px rgba(0, 0, 0, 0.6);
+  --ft-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  // -- Focus ------------------------------------------------
+  --ft-focus-ring: 0 0 0 3px rgba(109, 155, 255, 0.38);
+  --ft-focus-ring-inset: inset 0 0 0 1px var(--ft-surface);
+  --ft-focus-outline: 2px solid var(--ft-brand);
 }
 
 // ------------------------------------------------------------
-// Base
+// 3. Base
 // ------------------------------------------------------------
 html {
   height: 100%;
+  scroll-behavior: smooth;
+  // Lets height-driven elements (details, popovers) animate to `auto`.
+  interpolate-size: allow-keywords;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   min-height: 100%;
   margin: 0;
   font-family: var(--ft-font-sans);
+  font-size: var(--ft-text-base);
   background: var(--ft-bg);
   color: var(--ft-text);
+  line-height: var(--ft-leading-normal);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-synthesis-weight: none;
   transition:
     background-color 220ms ease,
     color 220ms ease;
@@ -246,8 +326,26 @@ h4,
 h5,
 h6 {
   color: var(--ft-text);
-  font-weight: 700;
-  line-height: 1.25;
+  font-weight: 650;
+  line-height: var(--ft-leading-tight);
+  letter-spacing: var(--ft-tracking-tight);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--ft-text-4xl);
+}
+
+h2 {
+  font-size: var(--ft-text-3xl);
+}
+
+h3 {
+  font-size: var(--ft-text-xl);
+}
+
+p {
+  text-wrap: pretty;
 }
 
 a {
@@ -259,107 +357,126 @@ a:hover {
   color: var(--ft-brand-hover);
 }
 
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--ft-font-mono);
+  font-size: 0.92em;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--ft-border);
+}
+
 :focus-visible {
   outline: 2px solid var(--ft-brand);
   outline-offset: 2px;
+  border-radius: var(--ft-radius-xs);
 }
 
 ::selection {
-  background: var(--ft-brand-soft);
+  background: var(--ft-signal-soft);
+  color: var(--ft-text);
 }
 
 img {
   max-width: 100%;
+  height: auto;
+}
+
+// Consistent, unobtrusive scrollbars that follow the series.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ft-border-strong) transparent;
 }
 
 // ------------------------------------------------------------
-// Button system (replaces a full CSS framework dependency)
-// ------------------------------------------------------------
-.ft-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border: 1px solid transparent;
-  border-radius: var(--ft-radius-md);
-  background: var(--ft-brand);
-  color: #fff;
-  font-size: 0.92rem;
-  font-weight: 600;
-  line-height: 1.4;
-  font-family: inherit;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background var(--ft-transition),
-    border-color var(--ft-transition),
-    color var(--ft-transition),
-    box-shadow var(--ft-transition),
-    transform 80ms ease;
-}
-
-.ft-btn:hover {
-  background: var(--ft-brand-hover);
-  color: #fff;
-}
-
-.ft-btn:active {
-  transform: scale(0.98);
-}
-
-.ft-btn:disabled,
-.ft-btn[aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.ft-btn--secondary {
-  background: var(--ft-surface);
-  border-color: var(--ft-border-strong);
-  color: var(--ft-text);
-}
-
-.ft-btn--secondary:hover {
-  background: var(--ft-surface-alt);
-  border-color: var(--ft-text-muted);
-  color: var(--ft-text);
-}
-
-.ft-btn--outline {
-  background: transparent;
-  border-color: var(--ft-brand);
-  color: var(--ft-brand);
-}
-
-.ft-btn--outline:hover {
-  background: var(--ft-brand-soft);
-  border-color: var(--ft-brand-hover);
-  color: var(--ft-brand-hover);
-}
-
-.ft-btn--success {
-  background: var(--ft-success);
-}
-
-.ft-btn--success:hover {
-  background: #127b46;
-}
-
-// ------------------------------------------------------------
-// Shared primitives
+// 4. Layout primitives
 // ------------------------------------------------------------
 .ft-container {
   width: 100%;
-  max-width: 1280px;
+  max-width: var(--ft-shell-max);
   margin-inline: auto;
-  padding-inline: 20px;
+  padding-inline: var(--ft-gutter);
 }
 
 .ft-page {
   padding-block: var(--ft-space-6) var(--ft-space-8);
+}
+
+.ft-section {
+  padding: clamp(44px, 6vw, 76px) 0;
+}
+
+.ft-section--alt {
+  background-color: var(--ft-surface-alt);
+  background-image:
+    linear-gradient(var(--ft-border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ft-border) 1px, transparent 1px);
+  background-size: 44px 44px;
+  border-block: 1px solid var(--ft-border);
+}
+
+.ft-section__title {
+  margin: 0 0 8px;
+  font-size: var(--ft-text-3xl);
+  letter-spacing: var(--ft-tracking-tight);
+}
+
+.ft-section__lead {
+  margin: 0 0 26px;
+  color: var(--ft-text-muted);
+  max-width: 62ch;
+  font-size: var(--ft-text-lg);
+  line-height: var(--ft-leading-snug);
+}
+
+.ft-section__head {
+  max-width: 68ch;
+  margin-bottom: 30px;
+}
+
+.ft-section__head .ft-eyebrow {
+  margin-bottom: 14px;
+}
+
+// Generic helpers
+.ft-stack {
+  display: grid;
+  gap: var(--ft-space-4);
+}
+
+.ft-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-3);
+}
+
+.ft-spread {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ft-space-3);
+}
+
+.ft-grid-2 {
+  display: grid;
+  gap: var(--ft-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+.ft-mono {
+  font-family: var(--ft-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'ss01' 1;
+}
+
+.ft-muted {
+  color: var(--ft-text-muted);
 }
 
 .ft-spinner {
@@ -375,11 +492,6 @@ img {
   to {
     transform: rotate(360deg);
   }
-}
-
-.ft-mono {
-  font-family: var(--ft-font-mono);
-  font-variant-numeric: tabular-nums;
 }
 
 // Keyboard hint
@@ -413,91 +525,822 @@ kbd.ft-kbd {
 }
 
 // ------------------------------------------------------------
-// Page sections (shared across the split feature pages)
+// 5. Button system
 // ------------------------------------------------------------
-.ft-section {
-  padding: 48px 0;
-}
-
-.ft-section--alt {
-  background-color: var(--ft-surface-alt);
-  background-image:
-    linear-gradient(var(--ft-border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--ft-border) 1px, transparent 1px);
-  background-size: 44px 44px;
-  border-block: 1px solid var(--ft-border);
-}
-
-.ft-section__title {
-  margin: 0 0 8px;
-  font-size: clamp(22px, 3vw, 30px);
-  letter-spacing: -0.01em;
-}
-
-.ft-section__lead {
-  margin: 0 0 26px;
-  color: var(--ft-text-muted);
-  max-width: 60ch;
-}
-
-// Tone-tinted icon chips (blue / green / orange)
-.ft-icon-chip {
-  display: grid;
-  place-items: center;
+.ft-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 9px 18px;
+  border: 1px solid transparent;
   border-radius: var(--ft-radius-md);
+  background: var(--ft-brand);
+  color: var(--ft-brand-contrast);
+  font-size: var(--ft-text-sm);
+  font-weight: 600;
+  line-height: 1.4;
+  font-family: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  // A one-pixel inner highlight along the top edge — the small detail that
+  // stops a flat fill from looking like plastic.
+  box-shadow: var(--ft-shadow-inset);
+  transition:
+    background var(--ft-transition),
+    border-color var(--ft-transition),
+    color var(--ft-transition),
+    box-shadow var(--ft-transition),
+    transform 90ms var(--ft-ease-out);
 }
 
-.ft-icon-chip--blue {
-  background: var(--ft-brand-soft);
+.ft-btn:hover {
+  background: var(--ft-brand-hover);
+  color: var(--ft-brand-contrast);
+}
+
+.ft-btn:active {
+  background: var(--ft-brand-active);
+  transform: scale(0.975);
+}
+
+.ft-btn:disabled,
+.ft-btn[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+// Primary + glow is the hero/CTA treatment; defined globally so every
+// feature page shares one implementation.
+.ft-btn--primary {
+  background: var(--ft-gradient-brand);
+}
+
+.ft-btn--primary:hover {
+  filter: brightness(1.07);
+  background: var(--ft-gradient-brand);
+}
+
+.ft-btn--glow {
+  box-shadow: var(--ft-shadow-inset), var(--ft-glow-brand);
+}
+
+.ft-btn--glow:hover {
+  box-shadow:
+    var(--ft-shadow-inset),
+    var(--ft-glow-brand),
+    0 0 0 1px var(--ft-frame-line);
+}
+
+.ft-btn--secondary {
+  background: var(--ft-surface);
+  border-color: var(--ft-border-strong);
+  color: var(--ft-text);
+}
+
+.ft-btn--secondary:hover {
+  background: var(--ft-surface-alt);
+  border-color: var(--ft-text-muted);
+  color: var(--ft-text);
+}
+
+.ft-btn--outline {
+  background: transparent;
+  border-color: var(--ft-brand);
   color: var(--ft-brand);
 }
 
-.ft-icon-chip--green {
+.ft-btn--outline:hover {
+  background: var(--ft-brand-soft);
+  border-color: var(--ft-brand-hover);
+  color: var(--ft-brand-hover);
+}
+
+.ft-btn--ghost {
+  background: transparent;
+  color: var(--ft-text-secondary);
+}
+
+.ft-btn--ghost:hover {
+  background: var(--ft-surface-alt);
+  color: var(--ft-text);
+}
+
+.ft-btn--success {
+  background: var(--ft-success);
+  color: var(--ft-on-success);
+}
+
+.ft-btn--success:hover {
+  background: var(--ft-success-strong);
+  color: var(--ft-on-success);
+}
+
+.ft-btn--danger {
+  background: var(--ft-danger);
+  color: var(--ft-on-danger);
+}
+
+.ft-btn--danger:hover {
+  background: var(--ft-danger-strong);
+  color: var(--ft-on-danger);
+}
+
+.ft-btn--sm {
+  min-height: 32px;
+  padding: 5px 11px;
+  font-size: var(--ft-text-xs);
+  border-radius: var(--ft-radius-sm);
+}
+
+.ft-btn--icon {
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+}
+
+.ft-btn fa-icon {
+  font-size: 0.86em;
+}
+
+// ------------------------------------------------------------
+// 6. Control kit — shared by every tool page
+// ------------------------------------------------------------
+.ft-field {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ft-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.ft-label__optional {
+  color: var(--ft-text-muted);
+  font-weight: 500;
+}
+
+.ft-hint {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+  line-height: 1.5;
+}
+
+.ft-input,
+.ft-textarea,
+.ft-select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  border: 1px solid var(--ft-border-strong);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface);
+  color: var(--ft-text);
+  font-family: inherit;
+  font-size: var(--ft-text-sm);
+  line-height: 1.5;
+  transition:
+    border-color var(--ft-transition),
+    box-shadow var(--ft-transition),
+    background var(--ft-transition);
+}
+
+.ft-input::placeholder,
+.ft-textarea::placeholder {
+  color: var(--ft-text-muted);
+  opacity: 1;
+}
+
+.ft-input:hover,
+.ft-textarea:hover,
+.ft-select:hover {
+  border-color: var(--ft-text-muted);
+}
+
+.ft-input:focus-visible,
+.ft-textarea:focus-visible,
+.ft-select:focus-visible {
+  // An opaque ring, not a translucent glow: a 32%-alpha halo composites to
+  // roughly 1.4:1 against white and fails WCAG 2.2 SC 2.4.13.
+  outline: var(--ft-focus-outline);
+  outline-offset: 1px;
+  border-color: var(--ft-brand);
+  box-shadow: var(--ft-focus-ring-inset);
+}
+
+.ft-input:disabled,
+.ft-textarea:disabled,
+.ft-select:disabled {
+  background: var(--ft-surface-sunken);
+  color: var(--ft-text-muted);
+  cursor: not-allowed;
+}
+
+.ft-input[aria-invalid='true'],
+.ft-textarea[aria-invalid='true'] {
+  border-color: var(--ft-danger);
+}
+
+.ft-textarea {
+  resize: vertical;
+  min-height: 112px;
+  field-sizing: content;
+  font-family: var(--ft-font-mono);
+  font-size: var(--ft-text-xs);
+  line-height: 1.6;
+}
+
+.ft-textarea--plain {
+  font-family: var(--ft-font-sans);
+  font-size: var(--ft-text-sm);
+}
+
+.ft-select {
+  appearance: none;
+  padding-right: 36px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentcolor 50%),
+    linear-gradient(135deg, currentcolor 50%, transparent 50%);
+  background-position:
+    calc(100% - 19px) calc(50% + 1px),
+    calc(100% - 14px) calc(50% + 1px);
+  background-size:
+    5px 5px,
+    5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.ft-input--mono,
+.ft-select--mono {
+  font-family: var(--ft-font-mono);
+}
+
+// Checkbox / radio rows
+.ft-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 4px;
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.ft-check input[type='checkbox'],
+.ft-check input[type='radio'] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--ft-brand);
+  cursor: pointer;
+}
+
+.ft-check:hover {
+  color: var(--ft-text);
+}
+
+// Range slider
+.ft-range {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ft-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--ft-radius-full);
+  background: var(--ft-surface-sunken);
+  border: 1px solid var(--ft-border);
+}
+
+.ft-range::-moz-range-track {
+  height: 6px;
+  border-radius: var(--ft-radius-full);
+  background: var(--ft-surface-sunken);
+  border: 1px solid var(--ft-border);
+}
+
+.ft-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid var(--ft-surface);
+  border-radius: 50%;
+  background: var(--ft-brand);
+  box-shadow: var(--ft-shadow-sm);
+  transition: transform var(--ft-transition);
+}
+
+.ft-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ft-surface);
+  border-radius: 50%;
+  background: var(--ft-brand);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.ft-range:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+
+// Segmented control (few options, all visible)
+.ft-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-sunken);
+}
+
+.ft-segmented__item {
+  flex: 1 1 auto;
+  min-height: 32px;
+  padding: 5px 13px;
+  border: 0;
+  border-radius: var(--ft-radius-sm);
+  background: transparent;
+  color: var(--ft-text-secondary);
+  font-family: inherit;
+  font-size: var(--ft-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--ft-transition),
+    color var(--ft-transition),
+    box-shadow var(--ft-transition);
+}
+
+.ft-segmented__item:hover {
+  color: var(--ft-text);
+}
+
+.ft-segmented__item[aria-pressed='true'],
+.ft-segmented__item[aria-selected='true'],
+.ft-segmented__item.is-active {
+  background: var(--ft-surface);
+  color: var(--ft-brand);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+// Tabs (panels)
+.ft-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--ft-border);
+}
+
+.ft-tab {
+  position: relative;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: var(--ft-radius-sm) var(--ft-radius-sm) 0 0;
+  background: transparent;
+  color: var(--ft-text-secondary);
+  font-family: inherit;
+  font-size: var(--ft-text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--ft-transition),
+    color var(--ft-transition);
+}
+
+.ft-tab:hover {
+  background: var(--ft-surface-alt);
+  color: var(--ft-text);
+}
+
+.ft-tab[aria-selected='true'] {
+  color: var(--ft-brand);
+}
+
+.ft-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset-inline: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--ft-brand);
+}
+
+// Toolbar that groups actions under a form
+.ft-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ft-space-3);
+  padding-top: var(--ft-space-2);
+}
+
+.ft-toolbar__push {
+  margin-inline-start: auto;
+}
+
+// ------------------------------------------------------------
+// 7. Surfaces & panels
+// ------------------------------------------------------------
+.ft-panel {
+  position: relative;
+  padding: clamp(16px, 2.2vw, 24px);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-surface);
+  box-shadow: var(--ft-shadow-sm);
+}
+
+.ft-panel--flat {
+  box-shadow: none;
+  background: var(--ft-surface-alt);
+}
+
+.ft-panel--glass {
+  background: var(--ft-glass-bg);
+  border-color: var(--ft-glass-border);
+  backdrop-filter: blur(var(--ft-glass-blur)) saturate(150%);
+  -webkit-backdrop-filter: blur(var(--ft-glass-blur)) saturate(150%);
+}
+
+// Card with a gradient hairline border drawn via mask (no extra element).
+.ft-card {
+  position: relative;
+  padding: clamp(15px, 2vw, 22px);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-surface);
+  box-shadow: var(--ft-shadow-sm);
+  transition:
+    border-color var(--ft-transition),
+    box-shadow var(--ft-transition),
+    transform var(--ft-transition);
+}
+
+.ft-card--interactive:hover {
+  border-color: var(--ft-border-strong);
+  box-shadow: var(--ft-shadow-md);
+  transform: translateY(-2px);
+}
+
+.ft-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ft-space-3);
+  margin-bottom: var(--ft-space-4);
+}
+
+.ft-panel__title {
+  margin: 0;
+  font-size: var(--ft-text-lg);
+  font-weight: 650;
+}
+
+.ft-panel__sub {
+  margin: 3px 0 0;
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+}
+
+// Key/value rows (IP lookup, subnet details, GST breakdown …)
+.ft-kv {
+  display: grid;
+  gap: 0;
+}
+
+.ft-kv__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 11px 2px;
+  border-bottom: 1px solid var(--ft-border);
+}
+
+.ft-kv__row:last-child {
+  border-bottom: 0;
+}
+
+.ft-kv__key {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.ft-kv__value {
+  margin-inline-start: auto;
+  color: var(--ft-text);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ft-kv__value--lg {
+  font-size: var(--ft-text-lg);
+  font-weight: 650;
+}
+
+// Output block for generated text
+.ft-output {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  min-height: 96px;
+  padding: 13px 14px;
+  overflow: auto;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-sunken);
+  color: var(--ft-text);
+  font-family: var(--ft-font-mono);
+  font-size: var(--ft-text-xs);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+// Badges & chips
+.ft-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-full);
+  background: var(--ft-surface);
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.ft-chip--brand {
+  border-color: transparent;
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand-text);
+}
+
+.ft-chip--accent {
+  border-color: transparent;
   background: var(--ft-accent-soft);
   color: var(--ft-accent-strong);
 }
 
-.ft-icon-chip--orange {
-  background: var(--ft-warning-soft);
-  color: var(--ft-warning);
-}
-
-.ft-icon-chip--violet {
+.ft-chip--violet {
+  border-color: transparent;
   background: var(--ft-violet-soft);
   color: var(--ft-violet);
 }
 
-// Icon chip with a soft neon halo — the signature "tech" chip.
-.ft-icon-chip--glow {
-  position: relative;
-  box-shadow:
-    inset 0 0 0 1px var(--ft-glass-border),
-    var(--ft-glow-brand);
+.ft-chip--danger {
+  border-color: transparent;
+  background: var(--ft-danger-soft);
+  color: var(--ft-danger-text);
 }
 
-.ft-icon-chip--glow.ft-icon-chip--green {
-  box-shadow:
-    inset 0 0 0 1px var(--ft-glass-border),
-    var(--ft-glow-accent);
+.ft-chip--success {
+  border-color: transparent;
+  background: var(--ft-success-soft);
+  color: var(--ft-success-text);
 }
 
-.ft-icon-chip--glow.ft-icon-chip--violet {
-  box-shadow:
-    inset 0 0 0 1px var(--ft-glass-border),
-    0 14px 34px -16px rgba(124, 58, 237, 0.55);
+// Inline status message
+.ft-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--ft-border);
+  border-left-width: 3px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-alt);
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-sm);
+  line-height: 1.55;
+}
+
+.ft-alert--info {
+  border-left-color: var(--ft-brand);
+  background: var(--ft-info-soft);
+  color: var(--ft-text);
+}
+
+.ft-alert--success {
+  border-left-color: var(--ft-success);
+  background: var(--ft-success-soft);
+  color: var(--ft-text);
+}
+
+.ft-alert--warning {
+  border-left-color: var(--ft-warning);
+  background: var(--ft-warning-soft);
+  color: var(--ft-text);
+}
+
+.ft-alert--danger {
+  border-left-color: var(--ft-danger);
+  background: var(--ft-danger-soft);
+  color: var(--ft-text);
+}
+
+.ft-alert__icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+// Drag & drop target (hash + image tools)
+.ft-drop {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  padding: clamp(20px, 4vw, 36px);
+  border: 2px dashed var(--ft-border-strong);
+  border-radius: var(--ft-radius-lg);
+  background: var(--ft-surface-alt);
+  color: var(--ft-text-muted);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--ft-transition),
+    background var(--ft-transition),
+    color var(--ft-transition);
+}
+
+.ft-drop:hover,
+.ft-drop:focus-visible,
+.ft-drop.is-over {
+  border-color: var(--ft-brand);
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand);
+}
+
+// Copy-to-clipboard button with a success state
+.ft-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ft-copy.is-copied {
+  border-color: var(--ft-success);
+  color: var(--ft-success);
 }
 
 // ------------------------------------------------------------
-// Tech-theme primitives
+// 8. Tool page kit
+// ------------------------------------------------------------
+.ft-tool {
+  container-type: inline-size;
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.ft-tool--wide {
+  max-width: 1160px;
+}
+
+.ft-tool__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: var(--ft-space-5);
+}
+
+.ft-tool__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand);
+  font-size: 1.15rem;
+}
+
+.ft-tool__title {
+  margin: 0;
+  font-size: var(--ft-text-2xl);
+}
+
+.ft-tool__sub {
+  margin: 4px 0 0;
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-sm);
+  max-width: 62ch;
+}
+
+.ft-tool__body {
+  display: grid;
+  // A grid item's automatic minimum size is its min-content width, so without
+  // an explicit `minmax(0, 1fr)` track a wide table or monospace run inside a
+  // tool stretches the whole page into horizontal scroll.
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ft-space-4);
+  min-width: 0;
+}
+
+.ft-tool__body > * {
+  min-width: 0;
+}
+
+// Two-column tool layout that folds to one column by container width,
+// not viewport width.
+@container (min-width: 760px) {
+  .ft-tool__split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--ft-space-4);
+    align-items: start;
+  }
+
+  .ft-tool__split--aside {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 759px) {
+  .ft-tool__split {
+    display: grid;
+    // `minmax(0, 1fr)` and not a bare `1fr`: without it the track sizes to the
+    // widest child's min-content and a wide table or monospace run pushes the
+    // whole page into horizontal scroll.
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ft-space-4);
+  }
+}
+
+// Breadcrumb back to the tool index
+.ft-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: var(--ft-space-4);
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+}
+
+.ft-crumbs a {
+  color: var(--ft-text-muted);
+}
+
+.ft-crumbs a:hover {
+  color: var(--ft-brand);
+}
+
+// ------------------------------------------------------------
+// 9. Tech-theme primitives
 // ------------------------------------------------------------
 
-// Blueprint grid backdrop. Pair with a solid/`--ft-section--alt`
-// background; this only paints the HUD lines.
+// Blueprint grid backdrop. Pairs with a solid or `--alt` background.
 .ft-grid-bg {
   background-image:
     linear-gradient(var(--ft-grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--ft-grid-line) 1px, transparent 1px);
   background-size: 46px 46px;
+}
+
+// Aurora mesh + film grain. Apply to a positioned backdrop layer.
+.ft-aurora-bg {
+  background-image: var(--ft-aurora);
+}
+
+.ft-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--ft-noise);
+  opacity: var(--ft-noise-opacity);
+  mix-blend-mode: overlay;
+  pointer-events: none;
 }
 
 // Frosted panel used for cards, the header and the hero stats.
@@ -543,9 +1386,9 @@ kbd.ft-kbd {
   background: var(--ft-glass-bg);
   color: var(--ft-text-secondary);
   font-family: var(--ft-font-mono);
-  font-size: 0.74rem;
+  font-size: var(--ft-text-2xs);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--ft-tracking-wide);
   text-transform: uppercase;
 }
 
@@ -581,58 +1424,53 @@ kbd.ft-kbd {
   -webkit-text-fill-color: transparent;
 }
 
-// Section heading that pairs an eyebrow with a large title.
-.ft-section__head {
-  max-width: 68ch;
-  margin-bottom: 30px;
+// Tone-tinted icon chips (blue / green / orange / violet)
+.ft-icon-chip {
+  display: grid;
+  place-items: center;
+  border-radius: var(--ft-radius-md);
 }
 
-.ft-section__head .ft-eyebrow {
-  margin-bottom: 14px;
+.ft-icon-chip--blue {
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand-text);
 }
 
-// Entrance animation. Runs automatically (no JS observer needed);
-// `.ft-reveal--N` staggers siblings.
-.ft-reveal {
-  animation: ft-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+.ft-icon-chip--green {
+  background: var(--ft-accent-soft);
+  color: var(--ft-accent-strong);
 }
 
-.ft-reveal--1 {
-  animation-delay: 60ms;
+.ft-icon-chip--orange {
+  background: var(--ft-warning-soft);
+  color: var(--ft-warning-strong);
 }
 
-.ft-reveal--2 {
-  animation-delay: 130ms;
+.ft-icon-chip--violet {
+  background: var(--ft-violet-soft);
+  color: var(--ft-violet);
 }
 
-.ft-reveal--3 {
-  animation-delay: 200ms;
+.ft-icon-chip--glow {
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px var(--ft-glass-border),
+    var(--ft-glow-brand);
 }
 
-.ft-reveal--4 {
-  animation-delay: 270ms;
+.ft-icon-chip--glow.ft-icon-chip--green {
+  box-shadow:
+    inset 0 0 0 1px var(--ft-glass-border),
+    var(--ft-glow-accent);
 }
 
-.ft-reveal--5 {
-  animation-delay: 340ms;
+.ft-icon-chip--glow.ft-icon-chip--violet {
+  box-shadow:
+    inset 0 0 0 1px var(--ft-glass-border),
+    var(--ft-glow-violet);
 }
 
-.ft-reveal--6 {
-  animation-delay: 410ms;
-}
-
-@keyframes ft-reveal {
-  from {
-    opacity: 0;
-    transform: translateY(15px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-// Slow drifting halo — used behind hero sections.
+// Slow-drifting halo — used behind hero sections.
 .ft-halo {
   position: absolute;
   border-radius: 50%;
@@ -693,13 +1531,173 @@ kbd.ft-kbd {
   }
 }
 
-// Respect users who prefer reduced motion
+// ------------------------------------------------------------
+// 10. Motion
+// ------------------------------------------------------------
+
+// Entrance animation for content above the fold: runs immediately,
+// no observer required. `.ft-reveal--N` staggers siblings.
+.ft-reveal {
+  animation: ft-reveal 620ms var(--ft-ease-out) backwards;
+}
+
+.ft-reveal--1 {
+  animation-delay: 60ms;
+}
+.ft-reveal--2 {
+  animation-delay: 130ms;
+}
+.ft-reveal--3 {
+  animation-delay: 200ms;
+}
+.ft-reveal--4 {
+  animation-delay: 270ms;
+}
+.ft-reveal--5 {
+  animation-delay: 340ms;
+}
+.ft-reveal--6 {
+  animation-delay: 410ms;
+}
+
+@keyframes ft-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Scroll-driven reveal for content below the fold. Purely progressive:
+// without `animation-timeline` support the element simply stays visible.
+@keyframes ft-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ft-in {
+      animation: ft-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 38%;
+    }
+  }
+}
+
+// Micro-delight: a soft press response on interactive tiles.
+.ft-pressable {
+  transition:
+    transform 140ms var(--ft-ease-spring),
+    box-shadow var(--ft-transition),
+    border-color var(--ft-transition);
+}
+
+.ft-pressable:active {
+  transform: scale(0.985);
+}
+
+// ------------------------------------------------------------
+// 11. View transitions (route changes)
+// ------------------------------------------------------------
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: ft-vt-out 180ms ease both;
+  }
+
+  ::view-transition-new(root) {
+    animation: ft-vt-in 260ms var(--ft-ease-out) both;
+  }
+}
+
+@keyframes ft-vt-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes ft-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+// ------------------------------------------------------------
+// 12. User preferences
+// ------------------------------------------------------------
+
+// Reduced motion
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+// Frosted layers cost real GPU time — honour the opt-out.
+@media (prefers-reduced-transparency: reduce) {
+  .ft-glass,
+  .ft-panel--glass {
+    background: var(--ft-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+// Visitors who ask for more contrast get a darker, flatter series rather
+// than the same palette with the decorative layers switched off.
+@media (prefers-contrast: more) {
+  :root {
+    --ft-text-secondary: #33415a;
+    --ft-text-muted: #3f4c5e;
+    --ft-border: #b6c1d2;
+    --ft-border-strong: #8c99ad;
+  }
+
+  [data-theme='dark'] {
+    --ft-text-secondary: #e2e8f2;
+    --ft-text-muted: #cbd4e2;
+    --ft-border: #46536b;
+    --ft-border-strong: #67748c;
+  }
+
+  .ft-glass,
+  .ft-panel--glass {
+    background: var(--ft-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .ft-pulse-dot,
+  .ft-scan::after {
+    animation: none;
+  }
+}
+
+// Windows high-contrast / forced colours
+@media (forced-colors: active) {
+  .ft-btn,
+  .ft-input,
+  .ft-panel,
+  .ft-card {
+    border: 1px solid CanvasText;
   }
 }

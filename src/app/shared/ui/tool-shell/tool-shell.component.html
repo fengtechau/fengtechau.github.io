@@ -1,0 +1,61 @@
+<div class="ft-page">
+  <div class="ft-container">
+    <div class="ft-tool" [class.ft-tool--wide]="wide()">
+      <nav class="ft-crumbs" [attr.aria-label]="'TOOL_SHELL.BREADCRUMB' | translate">
+        <a routerLink="/tools">
+          <fa-icon [icon]="icons.faLayerGroup" aria-hidden="true" />
+          {{ 'CATALOG.TITLE' | translate }}
+        </a>
+        <fa-icon
+          class="ft-crumbs__sep"
+          [icon]="icons.faChevronRight"
+          aria-hidden="true"
+        />
+        <span aria-current="page">{{ tool().labelKey | translate }}</span>
+      </nav>
+
+      <header class="ft-tool__head">
+        <span
+          class="ft-tool__icon ft-icon-chip ft-icon-chip--{{
+            tool().tone
+          }} ft-icon-chip--glow"
+        >
+          <fa-icon [icon]="tool().icon" aria-hidden="true" />
+        </span>
+        <div class="ft-tool__heading">
+          <h1 class="ft-tool__title">{{ tool().labelKey | translate }}</h1>
+          <p class="ft-tool__sub">{{ tool().descKey | translate }}</p>
+        </div>
+      </header>
+
+      <div class="ft-tool__body">
+        <ng-content />
+      </div>
+
+      @if (related().length) {
+        <section class="ft-related" aria-labelledby="ft-related-title">
+          <h2 id="ft-related-title" class="ft-related__title">
+            {{ 'TOOL_SHELL.RELATED' | translate }}
+          </h2>
+          <div class="ft-related__grid">
+            @for (item of related(); track item.id) {
+              <a class="ft-related__card" [routerLink]="[item.path]">
+                <span
+                  class="ft-icon-chip ft-icon-chip--{{ item.tone }} ft-related__icon"
+                >
+                  <fa-icon [icon]="item.icon" aria-hidden="true" />
+                </span>
+                <span class="ft-related__label">{{ item.labelKey | translate }}</span>
+                <fa-icon
+                  class="ft-related__arrow"
+                  [icon]="icons.faArrowRight"
+                  aria-hidden="true"
+                />
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+</div>

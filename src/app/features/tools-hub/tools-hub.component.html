@@ -1,0 +1,147 @@
+<div class="ft-page">
+  <div class="ft-container">
+    <div class="ft-tool ft-tool--wide">
+      <header class="hub__head">
+        <p class="ft-eyebrow">
+          <span class="ft-pulse-dot" aria-hidden="true"></span>
+          {{ 'HOME.TOOLS_EYEBROW' | translate }}
+        </p>
+        <h1 class="hub__title">{{ 'CATALOG.TITLE' | translate }}</h1>
+        <p class="hub__lead">{{ 'CATALOG.LEAD' | translate }}</p>
+        <p class="hub__note ft-muted">{{ 'TOOLS_HUB.LEAD' | translate }}</p>
+      </header>
+
+      <div class="hub__controls">
+        <div class="ft-field hub__search">
+          <label class="ft-label" for="tool-search">{{
+            'TOOLS_HUB.SEARCH_LABEL' | translate
+          }}</label>
+          <div class="hub__search-wrap">
+            <fa-icon
+              class="hub__search-icon"
+              [icon]="icons.faMagnifyingGlass"
+              aria-hidden="true"
+            />
+            <input
+              id="tool-search"
+              type="search"
+              class="ft-input hub__search-input"
+              autocomplete="off"
+              [placeholder]="'TOOLS_HUB.SEARCH_PLACEHOLDER' | translate"
+              [value]="query()"
+              (input)="onQueryInput($event)"
+              (keydown)="onSearchKeydown($event)"
+            />
+            @if (query()) {
+              <button
+                type="button"
+                class="hub__search-clear"
+                [attr.aria-label]="'TOOLS_HUB.CLEAR' | translate"
+                (click)="clearQuery()"
+              >
+                <fa-icon [icon]="icons.faXmark" aria-hidden="true" />
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="ft-field">
+          <span class="ft-label" id="hub-filter-label">{{
+            'TOOLS_HUB.FILTER_LABEL' | translate
+          }}</span>
+          <div
+            class="ft-segmented hub__filters"
+            role="group"
+            aria-labelledby="hub-filter-label"
+          >
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="category() === 'all'"
+              (click)="setCategory('all')"
+            >
+              {{ 'TOOLS_HUB.ALL' | translate }}
+              <span class="hub__count ft-mono">{{ categoryCounts().get('all') }}</span>
+            </button>
+            @for (item of categories; track item.id) {
+              <button
+                type="button"
+                class="ft-segmented__item"
+                [attr.aria-pressed]="category() === item.id"
+                (click)="setCategory(item.id)"
+              >
+                {{ item.labelKey | translate }}
+                <span class="hub__count ft-mono">{{
+                  categoryCounts().get(item.id)
+                }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <p class="hub__summary" role="status">
+          {{
+            (resultCount() === 1 ? 'TOOLS_HUB.COUNT_ONE' : 'TOOLS_HUB.COUNT_MANY')
+              | translate: { count: resultCount() }
+          }}
+        </p>
+      </div>
+
+      @if (groups().length === 0) {
+        <div class="ft-panel hub__empty">
+          <h2 class="hub__empty-title">{{ 'TOOLS_HUB.EMPTY_TITLE' | translate }}</h2>
+          <p class="ft-muted">{{ 'TOOLS_HUB.EMPTY_TEXT' | translate }}</p>
+          @if (searching()) {
+            <button
+              type="button"
+              class="ft-btn ft-btn--secondary"
+              (click)="clearQuery(); setCategory('all')"
+            >
+              <fa-icon [icon]="icons.faXmark" aria-hidden="true" />
+              {{ 'TOOLS_HUB.CLEAR' | translate }}
+            </button>
+          }
+        </div>
+      }
+
+      @for (group of groups(); track group.id) {
+        <section
+          class="hub__group ft-in"
+          [attr.aria-labelledby]="'hub-group-' + group.id"
+        >
+          <div class="hub__group-head">
+            <span class="ft-icon-chip ft-icon-chip--{{ group.tone }} hub__group-icon">
+              <fa-icon [icon]="group.icon" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 class="hub__group-title" [id]="'hub-group-' + group.id">
+                {{ group.labelKey | translate }}
+              </h2>
+              <p class="hub__group-desc">{{ group.descKey | translate }}</p>
+            </div>
+          </div>
+
+          <div class="hub__grid">
+            @for (tool of group.tools; track tool.id; let i = $index) {
+              <a
+                class="hub__card ft-card ft-card--interactive ft-pressable"
+                [routerLink]="[tool.path]"
+                [attr.aria-label]="tool.ariaKey | translate"
+              >
+                <span class="ft-icon-chip ft-icon-chip--{{ tool.tone }} hub__card-icon">
+                  <fa-icon [icon]="tool.icon" aria-hidden="true" />
+                </span>
+                <span class="hub__card-label">{{ tool.labelKey | translate }}</span>
+                <span class="hub__card-desc">{{ tool.descKey | translate }}</span>
+                <span class="hub__card-cta">
+                  {{ 'HOME.TOOLS_OPEN' | translate }}
+                  <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+                </span>
+              </a>
+            }
+          </div>
+        </section>
+      }
+    </div>
+  </div>
+</div>

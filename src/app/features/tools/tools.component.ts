@@ -1,33 +1,41 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
   faArrowsRotate,
   faCheck,
   faCopy,
   faEraser,
-  faFont,
 } from '@fortawesome/free-solid-svg-icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
+import { ClipboardService } from '../../core/services/clipboard.service';
+import { ToolShellComponent } from '../../shared/ui/tool-shell/tool-shell.component';
 import {
   CASE_LABELS,
+  CASE_LABEL_KEYS,
   CASE_OPTIONS,
   CaseKind,
   convertCase,
+  textStats,
 } from './case-converter.util';
 
 const LS_SELECTED_CASE = 'fengtech.tools.selectedCase';
 
+/**
+ * Case converter.
+ *
+ * All conversions live in `case-converter.util.ts`; this component owns the
+ * input, the remembered format choice and the clipboard wiring.
+ */
 @Component({
   selector: 'app-tools',
   standalone: true,
-  imports: [FontAwesomeModule, TranslatePipe],
+  imports: [FontAwesomeModule, TranslatePipe, ToolShellComponent],
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
 })
 export class ToolsComponent implements OnInit {
-  private readonly appTitleService = inject(AppTitleService);
+  private readonly clipboard = inject(ClipboardService);
   private readonly i18n = inject(TranslateService);
 
   protected readonly icons = {
@@ -35,22 +43,28 @@ export class ToolsComponent implements OnInit {
     faCheck,
     faCopy,
     faEraser,
-    faFont,
   };
 
   readonly caseOptions = CASE_OPTIONS;
-  readonly caseLabels = CASE_LABELS;
 
   readonly inputText = signal('');
   readonly outputText = signal('');
   readonly selectedCase = signal<CaseKind>('camel');
-  readonly copied = signal(false);
 
-  private copiedTimer: number | undefined;
+  readonly copied = computed(() => this.clipboard.isCopied('case'));
+  readonly stats = computed(() => textStats(this.outputText()));
 
   ngOnInit(): void {
-    this.appTitleService.setTitle(this.i18n.instant('TOOLS.TITLE'));
     this.selectedCase.set(this.readSavedCase());
+  }
+
+  /**
+   * Label for a format option. The prose names are translated; the technical
+   * identifiers are the same in every language and stay literal.
+   */
+  caseLabel(kind: CaseKind): string {
+    const key = CASE_LABEL_KEYS[kind];
+    return key ? this.i18n.instant(key) : CASE_LABELS[kind];
   }
 
   transformText(): void {
@@ -66,16 +80,8 @@ export class ToolsComponent implements OnInit {
 
   async copyToClipboard(): Promise<void> {
     const output = this.outputText();
-    if (!output) {
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(output);
-      this.copied.set(true);
-      window.clearTimeout(this.copiedTimer);
-      this.copiedTimer = window.setTimeout(() => this.copied.set(false), 1600);
-    } catch {
-      // Clipboard unavailable — user can select the text manually.
+    if (output) {
+      await this.clipboard.copyWithFeedback(output, 'case');
     }
   }
 

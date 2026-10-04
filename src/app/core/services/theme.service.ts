@@ -78,7 +78,7 @@ export class ThemeService {
     document.documentElement.setAttribute(THEME_ATTR, resolved);
     document
       .querySelector(THEME_COLOR_META)
-      ?.setAttribute('content', resolved === 'dark' ? '#0d1420' : '#2d6ae3');
+      ?.setAttribute('content', resolved === 'dark' ? '#080c15' : '#2f6ae8');
   }
 
   /** Re-resolves "auto" once a minute so an open tab flips at dawn/dusk. */

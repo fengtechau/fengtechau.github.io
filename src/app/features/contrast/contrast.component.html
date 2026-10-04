@@ -1,0 +1,276 @@
+<app-tool-shell toolId="contrast">
+  <div class="ft-tool__split ft-tool__split--aside">
+    <div class="ft-stack">
+      <section class="ft-panel" aria-labelledby="contrast-colours-title">
+        <div class="ft-panel__head">
+          <h2 class="ft-panel__title" id="contrast-colours-title">
+            {{ 'CONTRAST.COLOURS' | translate }}
+          </h2>
+        </div>
+
+        <div class="ft-grid-2">
+          <div class="ft-field">
+            <label class="ft-label" for="contrast-fg">
+              {{ 'CONTRAST.FOREGROUND' | translate }}
+            </label>
+            <div class="contrast-input">
+              <span
+                class="contrast-swatch"
+                [style.background]="fgCss()"
+                aria-hidden="true"
+              ></span>
+              <input
+                id="contrast-fg"
+                class="ft-input ft-input--mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="fgText()"
+                (input)="onForegroundText($event)"
+                [attr.aria-invalid]="fgErrorKey() ? 'true' : null"
+                [attr.aria-describedby]="
+                  fgErrorKey() ? 'contrast-fg-error' : 'contrast-format-hint'
+                "
+              />
+              <input
+                class="contrast-picker"
+                type="color"
+                [value]="fgHex()"
+                (input)="onForegroundPick($event)"
+                [attr.aria-label]="'CONTRAST.FOREGROUND_PICKER' | translate"
+              />
+            </div>
+            @if (fgErrorKey(); as key) {
+              <p
+                class="ft-hint contrast-error"
+                id="contrast-fg-error"
+                role="status"
+                aria-live="polite"
+              >
+                {{ key | translate }}
+              </p>
+            }
+          </div>
+
+          <div class="ft-field">
+            <label class="ft-label" for="contrast-bg">
+              {{ 'CONTRAST.BACKGROUND' | translate }}
+            </label>
+            <div class="contrast-input">
+              <span
+                class="contrast-swatch"
+                [style.background]="bgCss()"
+                aria-hidden="true"
+              ></span>
+              <input
+                id="contrast-bg"
+                class="ft-input ft-input--mono"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="bgText()"
+                (input)="onBackgroundText($event)"
+                [attr.aria-invalid]="bgErrorKey() ? 'true' : null"
+                [attr.aria-describedby]="
+                  bgErrorKey() ? 'contrast-bg-error' : 'contrast-format-hint'
+                "
+              />
+              <input
+                class="contrast-picker"
+                type="color"
+                [value]="bgHex()"
+                (input)="onBackgroundPick($event)"
+                [attr.aria-label]="'CONTRAST.BACKGROUND_PICKER' | translate"
+              />
+            </div>
+            @if (bgErrorKey(); as key) {
+              <p
+                class="ft-hint contrast-error"
+                id="contrast-bg-error"
+                role="status"
+                aria-live="polite"
+              >
+                {{ key | translate }}
+              </p>
+            }
+          </div>
+        </div>
+
+        <p class="ft-hint contrast-hint" id="contrast-format-hint">
+          {{ 'CONTRAST.FORMAT_HINT' | translate }}
+        </p>
+
+        @if (fgTranslucent() || bgTranslucent()) {
+          <div class="ft-alert ft-alert--info contrast-alert">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faTriangleExclamation"
+              aria-hidden="true"
+            />
+            <span>{{ 'CONTRAST.ALPHA_NOTE' | translate }}</span>
+          </div>
+        }
+
+        <div class="ft-row contrast-actions">
+          <button
+            type="button"
+            class="ft-btn ft-btn--secondary ft-btn--sm"
+            (click)="swap()"
+          >
+            <fa-icon [icon]="icons.faRightLeft" aria-hidden="true" />
+            {{ 'CONTRAST.SWAP' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ft-btn ft-btn--ghost ft-btn--sm"
+            (click)="reset()"
+          >
+            <fa-icon [icon]="icons.faRotateLeft" aria-hidden="true" />
+            {{ 'CONTRAST.RESET' | translate }}
+          </button>
+        </div>
+      </section>
+
+      <section class="ft-panel" aria-labelledby="contrast-preview-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="contrast-preview-title">
+              {{ 'CONTRAST.PREVIEW' | translate }}
+            </h2>
+            <p class="ft-panel__sub">{{ 'CONTRAST.PREVIEW_SUB' | translate }}</p>
+          </div>
+        </div>
+
+        <div class="contrast-preview" [style.background]="bgCss()">
+          <div class="contrast-preview__row">
+            <span class="contrast-preview__tag" [style.color]="fgCss()">
+              {{ 'CONTRAST.SIZE_14' | translate }}
+            </span>
+            <p
+              class="contrast-preview__text contrast-preview__text--14"
+              [style.color]="fgCss()"
+            >
+              {{ 'CONTRAST.SENTENCE' | translate }}
+            </p>
+          </div>
+
+          <div class="contrast-preview__row">
+            <span class="contrast-preview__tag" [style.color]="fgCss()">
+              {{ 'CONTRAST.SIZE_18' | translate }}
+            </span>
+            <p
+              class="contrast-preview__text contrast-preview__text--18"
+              [style.color]="fgCss()"
+            >
+              {{ 'CONTRAST.SENTENCE' | translate }}
+            </p>
+          </div>
+
+          <div class="contrast-preview__row">
+            <span class="contrast-preview__tag" [style.color]="fgCss()">
+              {{ 'CONTRAST.SIZE_24' | translate }}
+            </span>
+            <p
+              class="contrast-preview__text contrast-preview__text--24"
+              [style.color]="fgCss()"
+            >
+              {{ 'CONTRAST.SENTENCE' | translate }}
+            </p>
+          </div>
+
+          <div class="contrast-preview__row">
+            <span class="contrast-preview__tag" [style.color]="fgCss()">
+              {{ 'CONTRAST.SIZE_18_BOLD' | translate }}
+            </span>
+            <p
+              class="contrast-preview__text contrast-preview__text--18-bold"
+              [style.color]="fgCss()"
+            >
+              {{ 'CONTRAST.SENTENCE' | translate }}
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="ft-stack">
+      <section class="ft-panel" aria-labelledby="contrast-ratio-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="contrast-ratio-title">
+              {{ 'CONTRAST.RATIO_LABEL' | translate }}
+            </h2>
+            <p class="ft-panel__sub">{{ 'CONTRAST.RATIO_NOTE' | translate }}</p>
+          </div>
+        </div>
+
+        <output class="contrast-ratio ft-mono" aria-live="polite">{{
+          ratioText()
+        }}</output>
+
+        <h3 class="ft-label contrast-checks__title">
+          {{ 'CONTRAST.CHECKS_LABEL' | translate }}
+        </h3>
+        <ul class="contrast-checks">
+          @for (check of checks(); track check.criterion) {
+            <li
+              class="ft-chip"
+              [class.ft-chip--success]="check.passes"
+              [class.ft-chip--danger]="!check.passes"
+            >
+              <fa-icon
+                [icon]="check.passes ? icons.faCheck : icons.faXmark"
+                aria-hidden="true"
+              />
+              <span>{{ check.labelKey | translate }} · {{ check.threshold }}:1</span>
+              <span class="contrast-check__state">
+                {{ (check.passes ? 'CONTRAST.PASS' : 'CONTRAST.FAIL') | translate }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (suggestionHex()) {
+        <section class="ft-panel" aria-labelledby="contrast-fix-title">
+          <div class="ft-panel__head">
+            <div>
+              <h2 class="ft-panel__title" id="contrast-fix-title">
+                {{ 'CONTRAST.FIX_TITLE' | translate }}
+              </h2>
+              <p class="ft-panel__sub">{{ 'CONTRAST.FIX_SUB' | translate }}</p>
+            </div>
+          </div>
+
+          <div class="contrast-fix">
+            <span
+              class="contrast-swatch contrast-swatch--lg"
+              [style.background]="suggestionCss()"
+              aria-hidden="true"
+            ></span>
+            <div class="contrast-fix__meta">
+              <p class="contrast-fix__hex ft-mono">{{ suggestionHex() }}</p>
+              <p class="ft-hint">
+                {{ 'CONTRAST.FIX_RATIO' | translate: { ratio: suggestionRatioText() } }}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="ft-btn ft-btn--primary ft-btn--sm contrast-fix__apply"
+            (click)="applySuggestion()"
+          >
+            <fa-icon [icon]="icons.faWandMagicSparkles" aria-hidden="true" />
+            {{ 'CONTRAST.FIX_APPLY' | translate }}
+          </button>
+        </section>
+      } @else {
+        <div class="ft-alert ft-alert--success" role="status">
+          <fa-icon class="ft-alert__icon" [icon]="icons.faCheck" aria-hidden="true" />
+          <span>{{ 'CONTRAST.FIX_NONE' | translate }}</span>
+        </div>
+      }
+    </div>
+  </div>
+</app-tool-shell>

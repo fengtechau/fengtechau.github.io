@@ -1,0 +1,434 @@
+<app-tool-shell toolId="encode">
+  <section class="enc-panel ft-panel ft-in" aria-labelledby="enc-heading">
+    <h2 id="enc-heading" class="ft-sr-only">{{ 'ENCODE.TABS_LABEL' | translate }}</h2>
+
+    <div
+      class="ft-tabs enc-tabs"
+      role="tablist"
+      [attr.aria-label]="'ENCODE.TABS_LABEL' | translate"
+    >
+      @for (tab of tabs; track tab; let index = $index) {
+        <button
+          type="button"
+          class="ft-tab enc-tab"
+          role="tab"
+          [id]="'enc-tab-' + tab"
+          [attr.aria-selected]="activeTab() === tab"
+          [attr.aria-controls]="'enc-panel-' + tab"
+          [attr.tabindex]="activeTab() === tab ? 0 : -1"
+          (click)="selectTab(tab)"
+          (keydown)="onTabKeydown($event, index)"
+        >
+          {{ 'ENCODE.TAB.' + tab.toUpperCase() | translate }}
+        </button>
+      }
+    </div>
+
+    <div
+      class="enc-panel__body"
+      role="tabpanel"
+      [id]="'enc-panel-' + activeTab()"
+      [attr.aria-labelledby]="'enc-tab-' + activeTab()"
+    >
+      @if (isJwt()) {
+        <!-- ============================ JWT ============================ -->
+        <div class="enc-jwt">
+          <div class="ft-alert ft-alert--warning enc-warning" role="note">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faShieldHalved"
+              aria-hidden="true"
+            />
+            <span>{{ 'ENCODE.JWT.WARNING' | translate }}</span>
+          </div>
+
+          <div class="ft-field">
+            <label class="ft-label" for="enc-jwt-input">
+              {{ 'ENCODE.JWT.TOKEN_LABEL' | translate }}
+            </label>
+            <textarea
+              id="enc-jwt-input"
+              class="ft-textarea enc-textarea"
+              rows="4"
+              spellcheck="false"
+              autocomplete="off"
+              [attr.aria-invalid]="jwtError() ? 'true' : null"
+              [attr.aria-describedby]="jwtError() ? 'enc-jwt-error' : null"
+              [placeholder]="'ENCODE.JWT.TOKEN_PLACEHOLDER' | translate"
+              [value]="input()"
+              (input)="onInput($any($event.target).value)"
+            ></textarea>
+            <p class="ft-hint">{{ 'ENCODE.JWT.TOKEN_HINT' | translate }}</p>
+          </div>
+
+          <div class="enc-actions">
+            <button
+              type="button"
+              class="ft-btn ft-btn--secondary ft-btn--sm"
+              [disabled]="input() === ''"
+              (click)="clear()"
+            >
+              <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
+              {{ 'ENCODE.CLEAR' | translate }}
+            </button>
+          </div>
+
+          @if (jwtError()) {
+            <div
+              id="enc-jwt-error"
+              class="ft-alert ft-alert--danger enc-error"
+              role="alert"
+            >
+              <span>{{ jwtError() }}</span>
+            </div>
+          }
+
+          @if (jwt(); as decoded) {
+            <div class="enc-jwt__meta">
+              <span class="ft-chip ft-chip--brand ft-mono">{{
+                algorithm(decoded)
+              }}</span>
+              <span class="ft-chip">
+                {{ 'ENCODE.JWT.SEGMENTS' | translate: { count: decoded.segmentCount } }}
+              </span>
+              <span class="ft-chip" [class.ft-chip--danger]="!decoded.hasSignature">
+                {{
+                  (decoded.hasSignature ? 'ENCODE.JWT.SIGNED' : 'ENCODE.JWT.UNSIGNED')
+                    | translate
+                }}
+              </span>
+            </div>
+
+            <div class="ft-grid-2 enc-jwt__grid">
+              <div class="ft-field">
+                <div class="ft-spread">
+                  <label class="ft-label" for="enc-jwt-header">
+                    {{ 'ENCODE.JWT.HEADER' | translate }}
+                  </label>
+                  <button
+                    type="button"
+                    class="ft-btn ft-btn--ghost ft-btn--sm ft-copy"
+                    [class.is-copied]="copiedHeader()"
+                    (click)="copy(prettyHeader(), 'encode-header')"
+                  >
+                    <fa-icon
+                      [icon]="copiedHeader() ? icons.faCheck : icons.faCopy"
+                      aria-hidden="true"
+                    />
+                    {{ (copiedHeader() ? 'ENCODE.COPIED' : 'ENCODE.COPY') | translate }}
+                  </button>
+                </div>
+                <output id="enc-jwt-header" class="ft-output enc-output">{{
+                  prettyHeader()
+                }}</output>
+              </div>
+
+              <div class="ft-field">
+                <div class="ft-spread">
+                  <label class="ft-label" for="enc-jwt-payload">
+                    {{ 'ENCODE.JWT.PAYLOAD' | translate }}
+                  </label>
+                  <button
+                    type="button"
+                    class="ft-btn ft-btn--ghost ft-btn--sm ft-copy"
+                    [class.is-copied]="copiedPayload()"
+                    (click)="copy(prettyPayload(), 'encode-payload')"
+                  >
+                    <fa-icon
+                      [icon]="copiedPayload() ? icons.faCheck : icons.faCopy"
+                      aria-hidden="true"
+                    />
+                    {{
+                      (copiedPayload() ? 'ENCODE.COPIED' : 'ENCODE.COPY') | translate
+                    }}
+                  </button>
+                </div>
+                <output id="enc-jwt-payload" class="ft-output enc-output">{{
+                  prettyPayload()
+                }}</output>
+              </div>
+            </div>
+
+            <div class="ft-field">
+              <span class="ft-label">{{ 'ENCODE.JWT.CLAIMS' | translate }}</span>
+              <div class="enc-claims">
+                @for (claim of claims(); track claim.name) {
+                  <div class="enc-claims__row">
+                    <span class="enc-claims__name ft-mono">{{ claim.name }}</span>
+                    <span class="enc-claims__value">
+                      @switch (claim.value.kind) {
+                        @case ('text') {
+                          {{ claim.value.text }}
+                        }
+                        @case ('list') {
+                          {{ claim.value.items.join(', ') }}
+                        }
+                        @case ('time') {
+                          {{ claim.formatted }}
+                        }
+                        @default {
+                          <span class="ft-muted">—</span>
+                        }
+                      }
+                    </span>
+                    <span class="enc-claims__status">
+                      <span class="ft-chip" [class]="claimChipClass(claim)">
+                        {{ claimStatusKey(claim) | translate }}
+                      </span>
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          } @else if (input().trim() === '') {
+            <p class="enc-empty ft-muted">{{ 'ENCODE.JWT.EMPTY' | translate }}</p>
+          }
+        </div>
+      } @else {
+        <!-- ======================= shared layout ======================= -->
+        <div class="ft-tool__split enc-split">
+          <div class="ft-field">
+            <label class="ft-label" for="enc-input">
+              {{ 'ENCODE.INPUT_LABEL' | translate }}
+            </label>
+            <textarea
+              id="enc-input"
+              class="ft-textarea enc-textarea"
+              rows="6"
+              spellcheck="false"
+              autocomplete="off"
+              [attr.aria-invalid]="errorMessage() ? 'true' : null"
+              [attr.aria-describedby]="errorMessage() ? 'enc-error' : null"
+              [placeholder]="'ENCODE.INPUT_PLACEHOLDER' | translate"
+              [value]="input()"
+              (input)="onInput($any($event.target).value)"
+            ></textarea>
+            <p class="ft-hint">{{ 'ENCODE.INPUT_HINT' | translate }}</p>
+
+            <div class="ft-field enc-direction">
+              <span class="ft-label" id="enc-direction-label">
+                {{ 'ENCODE.DIRECTION' | translate }}
+              </span>
+              <div
+                class="ft-segmented"
+                role="group"
+                aria-labelledby="enc-direction-label"
+              >
+                <button
+                  type="button"
+                  class="ft-segmented__item"
+                  [attr.aria-pressed]="direction() === 'encode'"
+                  (click)="setDirection('encode')"
+                >
+                  {{ 'ENCODE.ENCODE' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="ft-segmented__item"
+                  [attr.aria-pressed]="direction() === 'decode'"
+                  (click)="setDirection('decode')"
+                >
+                  {{ 'ENCODE.DECODE' | translate }}
+                </button>
+              </div>
+            </div>
+
+            @if (activeTab() === 'base64') {
+              <fieldset class="enc-options">
+                <legend class="ft-label">{{ 'ENCODE.OPTIONS' | translate }}</legend>
+                <label class="ft-check" for="enc-base64-urlsafe">
+                  <input
+                    id="enc-base64-urlsafe"
+                    type="checkbox"
+                    [checked]="base64UrlSafe()"
+                    (change)="base64UrlSafe.set($any($event.target).checked)"
+                  />
+                  <span>
+                    {{ 'ENCODE.BASE64.URL_SAFE' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.BASE64.URL_SAFE_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+                <label class="ft-check" for="enc-base64-padding">
+                  <input
+                    id="enc-base64-padding"
+                    type="checkbox"
+                    [checked]="base64NoPadding()"
+                    (change)="base64NoPadding.set($any($event.target).checked)"
+                  />
+                  <span>
+                    {{ 'ENCODE.BASE64.OMIT_PADDING' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.BASE64.OMIT_PADDING_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+              </fieldset>
+            }
+
+            @if (activeTab() === 'url') {
+              <fieldset class="enc-options">
+                <legend class="ft-label">
+                  {{ 'ENCODE.URL.MODE_LABEL' | translate }}
+                </legend>
+                <label class="ft-check" for="enc-url-component">
+                  <input
+                    id="enc-url-component"
+                    type="radio"
+                    name="encode-url-mode"
+                    [checked]="urlMode() === 'component'"
+                    (change)="urlMode.set('component')"
+                  />
+                  <span>
+                    {{ 'ENCODE.URL.MODE_COMPONENT' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.URL.MODE_COMPONENT_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+                <label class="ft-check" for="enc-url-full">
+                  <input
+                    id="enc-url-full"
+                    type="radio"
+                    name="encode-url-mode"
+                    [checked]="urlMode() === 'full'"
+                    (change)="urlMode.set('full')"
+                  />
+                  <span>
+                    {{ 'ENCODE.URL.MODE_FULL' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.URL.MODE_FULL_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+                <label class="ft-check" for="enc-url-plus">
+                  <input
+                    id="enc-url-plus"
+                    type="checkbox"
+                    [checked]="urlPlusAsSpace()"
+                    (change)="urlPlusAsSpace.set($any($event.target).checked)"
+                  />
+                  <span>
+                    {{ 'ENCODE.URL.PLUS_AS_SPACE' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.URL.PLUS_AS_SPACE_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+              </fieldset>
+            }
+
+            @if (activeTab() === 'html') {
+              <fieldset class="enc-options">
+                <legend class="ft-label">{{ 'ENCODE.OPTIONS' | translate }}</legend>
+                <p class="ft-hint">{{ 'ENCODE.HTML.NOTE' | translate }}</p>
+              </fieldset>
+            }
+
+            @if (activeTab() === 'hex') {
+              <fieldset class="enc-options">
+                <legend class="ft-label">{{ 'ENCODE.OPTIONS' | translate }}</legend>
+                <label class="ft-check" for="enc-hex-spaced">
+                  <input
+                    id="enc-hex-spaced"
+                    type="checkbox"
+                    [checked]="hexSpaced()"
+                    (change)="hexSpaced.set($any($event.target).checked)"
+                  />
+                  <span>
+                    {{ 'ENCODE.HEX.SPACED' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.HEX.SPACED_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+                <label class="ft-check" for="enc-hex-upper">
+                  <input
+                    id="enc-hex-upper"
+                    type="checkbox"
+                    [checked]="hexUpperCase()"
+                    (change)="hexUpperCase.set($any($event.target).checked)"
+                  />
+                  <span>
+                    {{ 'ENCODE.HEX.UPPERCASE' | translate }}
+                    <span class="ft-hint">{{
+                      'ENCODE.HEX.UPPERCASE_HINT' | translate
+                    }}</span>
+                  </span>
+                </label>
+              </fieldset>
+            }
+          </div>
+
+          <div class="ft-field">
+            <div class="ft-spread">
+              <label class="ft-label" for="enc-output">
+                {{ 'ENCODE.OUTPUT_LABEL' | translate }}
+              </label>
+              <div class="enc-actions">
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--ghost ft-btn--sm ft-copy"
+                  [class.is-copied]="copiedOutput()"
+                  [disabled]="output() === ''"
+                  (click)="copy(output(), 'encode-output')"
+                >
+                  <fa-icon
+                    [icon]="copiedOutput() ? icons.faCheck : icons.faCopy"
+                    aria-hidden="true"
+                  />
+                  {{ (copiedOutput() ? 'ENCODE.COPIED' : 'ENCODE.COPY') | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--secondary ft-btn--sm"
+                  [disabled]="output() === ''"
+                  (click)="swap()"
+                >
+                  <fa-icon [icon]="icons.faRightLeft" aria-hidden="true" />
+                  {{ 'ENCODE.SWAP' | translate }}
+                </button>
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--ghost ft-btn--sm"
+                  [disabled]="input() === ''"
+                  (click)="clear()"
+                >
+                  <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
+                  {{ 'ENCODE.CLEAR' | translate }}
+                </button>
+              </div>
+            </div>
+
+            <output
+              id="enc-output"
+              class="ft-output ft-mono enc-output"
+              aria-live="polite"
+            >
+              @if (output() !== '') {
+                {{ output() }}
+              } @else if (errorMessage()) {
+                {{ 'ENCODE.OUTPUT_UNAVAILABLE' | translate }}
+              } @else {
+                {{ 'ENCODE.EMPTY' | translate }}
+              }
+            </output>
+
+            <p class="ft-hint">{{ 'ENCODE.SWAP_HINT' | translate }}</p>
+
+            @if (errorMessage()) {
+              <div
+                id="enc-error"
+                class="ft-alert ft-alert--danger enc-error"
+                role="alert"
+              >
+                <span>{{ errorMessage() }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+</app-tool-shell>

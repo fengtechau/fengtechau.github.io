@@ -1,0 +1,270 @@
+// Layout only — colour, type, radius and elevation come from the tokens in
+// src/styles.scss. Anything visual that is already global (panels, fields,
+// buttons, kv rows, chips, alerts) is reused straight from the design system.
+.subnet {
+  --subnet-bits-font: clamp(0.62rem, 1.9vw, var(--ft-text-xs));
+}
+
+// --- Input panel --------------------------------------------------------
+.subnet__alert {
+  margin-top: var(--ft-space-4);
+}
+
+.subnet__alert-title {
+  margin: 0;
+  font-weight: 650;
+}
+
+.subnet__alert-body {
+  margin: 2px 0 0;
+  line-height: 1.5;
+}
+
+.subnet__facts {
+  margin: var(--ft-space-4) 0 0;
+  padding-top: var(--ft-space-3);
+  border-top: 1px solid var(--ft-border);
+}
+
+.subnet__fact {
+  display: grid;
+  gap: var(--ft-space-2);
+}
+
+.subnet__fact dt {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.subnet__fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-1);
+  margin: 0;
+}
+
+.subnet__fact .ft-btn--ghost {
+  border: 1px solid var(--ft-border);
+  background: var(--ft-surface-alt);
+  overflow-wrap: anywhere;
+}
+
+// --- Results panel ------------------------------------------------------
+.subnet__out {
+  display: block;
+}
+
+.subnet__summary {
+  margin: 0 0 var(--ft-space-2);
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-sm);
+  line-height: var(--ft-leading-snug);
+}
+
+.subnet__out .ft-kv__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ft-space-2);
+}
+
+.subnet__bits {
+  letter-spacing: 0.02em;
+}
+
+.subnet__aside {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+}
+
+.subnet__copy {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-xs);
+  background: var(--ft-surface);
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-2xs);
+  cursor: pointer;
+  transition:
+    color var(--ft-transition),
+    border-color var(--ft-transition),
+    background var(--ft-transition);
+}
+
+.subnet__copy:hover {
+  border-color: var(--ft-brand);
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand);
+}
+
+.subnet__note {
+  margin: var(--ft-space-4) 0 0;
+}
+
+.subnet__empty {
+  margin: 0;
+  padding: var(--ft-space-5) 0;
+  color: var(--ft-text-muted);
+  text-align: center;
+}
+
+// --- Binary boundary view ----------------------------------------------
+.subnet__binary {
+  display: grid;
+  gap: var(--ft-space-2);
+  padding: var(--ft-space-3);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-sunken);
+  overflow-x: auto;
+}
+
+.subnet__binary-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ft-space-3);
+  margin: 0;
+  font-size: var(--subnet-bits-font);
+}
+
+.subnet__binary-label {
+  flex: 0 0 auto;
+  min-width: 8.5rem;
+  color: var(--ft-text-muted);
+  font-family: var(--ft-font-sans);
+  font-size: var(--ft-text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.subnet__binary-value {
+  white-space: nowrap;
+  letter-spacing: 0.06em;
+}
+
+.subnet__bits-network {
+  padding: 1px 2px;
+  border-radius: var(--ft-radius-xs) 0 0 var(--ft-radius-xs);
+  background: var(--ft-brand-soft);
+  // `--ft-brand` is 4.23:1 on this tint; the darker text token clears AA.
+  color: var(--ft-brand-text);
+}
+
+.subnet__bits-host {
+  padding: 1px 2px;
+  border-radius: 0 var(--ft-radius-xs) var(--ft-radius-xs) 0;
+  background: var(--ft-accent-soft);
+  color: var(--ft-accent-strong);
+}
+
+.subnet__boundary {
+  padding: 0 1px;
+  color: var(--ft-danger);
+  font-weight: 700;
+}
+
+.subnet__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-4);
+  margin-top: var(--ft-space-3);
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+}
+
+.subnet__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.subnet__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.subnet__swatch--network {
+  background: var(--ft-brand-soft);
+  border: 1px solid var(--ft-brand);
+}
+
+.subnet__swatch--host {
+  background: var(--ft-accent-soft);
+  border: 1px solid var(--ft-accent-strong);
+}
+
+// --- Split panel --------------------------------------------------------
+.subnet__split-controls {
+  display: grid;
+  gap: var(--ft-space-3);
+}
+
+.subnet__split-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-2);
+}
+
+.subnet__table-wrap {
+  margin-top: var(--ft-space-4);
+  max-height: 460px;
+  overflow: auto;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface);
+}
+
+.subnet__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--ft-text-xs);
+}
+
+.subnet__table th,
+.subnet__table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ft-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.subnet__table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ft-surface-alt);
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.subnet__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.subnet__table tbody tr:hover td {
+  background: var(--ft-surface-alt);
+}
+
+@container (max-width: 520px) {
+  .subnet__binary-label {
+    min-width: 0;
+  }
+
+  .subnet__out .ft-kv__value {
+    justify-content: flex-start;
+  }
+}

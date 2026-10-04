@@ -13,22 +13,12 @@
   gap: 18px;
 }
 
+/* Chrome comes from `.ft-card`; the image keeps the card's padding at zero. */
 .service {
   display: flex;
   flex-direction: column;
-  background: var(--ft-surface);
-  border: 1px solid var(--ft-border);
-  border-radius: var(--ft-radius-lg);
+  padding: 0;
   overflow: hidden;
-  box-shadow: var(--ft-shadow-sm);
-  transition:
-    transform var(--ft-transition),
-    box-shadow var(--ft-transition);
-}
-
-.service:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--ft-shadow-md);
 }
 
 .service__image {
@@ -80,16 +70,6 @@
   list-style: none;
 }
 
-.service__tag {
-  padding: 3px 10px;
-  border: 1px solid var(--ft-border);
-  border-radius: var(--ft-radius-full);
-  background: var(--ft-surface-alt);
-  color: var(--ft-text-secondary);
-  font-size: 0.78rem;
-  font-weight: 600;
-}
-
 /* ------------------------------------------------------------
    Process (image beside the four steps)
    ------------------------------------------------------------ */
@@ -117,16 +97,13 @@
   list-style: none;
 }
 
+/* Chrome comes from `.ft-card`; only the step layout is local. */
 .process__step {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 14px;
   padding: 16px 18px;
-  background: var(--ft-surface);
-  border: 1px solid var(--ft-border);
-  border-radius: var(--ft-radius-md);
-  box-shadow: var(--ft-shadow-sm);
 }
 
 .process__num {

@@ -1,75 +1,83 @@
-<div class="ft-page">
-  <div class="ft-container ip-page">
-    <header class="ip-page__header">
-      <span class="ip-page__icon"><fa-icon [icon]="icons.faNetworkWired" /></span>
-      <h1 class="ip-page__title">{{ 'IP.TITLE' | translate }}</h1>
-    </header>
+<app-tool-shell toolId="ip">
+  <section class="ft-panel ip-panel" aria-labelledby="ip-result-title">
+    <div class="ft-panel__head">
+      <div>
+        <h2 class="ft-panel__title" id="ip-result-title">
+          {{ 'IP.TITLE' | translate }}
+        </h2>
+        <p class="ft-panel__sub">{{ 'IP.SUBTITLE' | translate }}</p>
+      </div>
+    </div>
 
-    <div class="ip-card">
-      @switch (status()) {
-        @case ('loading') {
-          <div class="ip-card__state" role="status">
-            <span class="ft-spinner"></span>
-            <p>{{ 'IP.LOADING' | translate }}</p>
-          </div>
-        }
-        @case ('error') {
-          <div class="ip-card__state" role="alert">
-            <p class="ip-card__error">{{ errorMessage() | translate }}</p>
-            <button
-              type="button"
-              class="ft-btn ft-btn--outline"
-              (click)="loadIpDetails()"
-            >
-              <fa-icon [icon]="icons.faRotateRight" aria-hidden="true" />
-              {{ 'IP.RETRY' | translate }}
-            </button>
-          </div>
-        }
-        @case ('success') {
-          @if (info(); as details) {
-            <div class="ip-card__rows">
-              <div class="ip-card__row ip-card__row--primary">
-                <span class="ip-card__label">
-                  <fa-icon [icon]="icons.faLocationDot" aria-hidden="true" />
-                  {{ 'IP.IP_ADDRESS' | translate }}
-                </span>
-                <div class="ip-card__value-wrap">
-                  <span class="ip-card__value ft-mono">{{ details.ip }}</span>
-                  <button
-                    type="button"
-                    class="ip-card__copy"
-                    [attr.aria-label]="(copied() ? 'IP.COPIED' : 'IP.COPY') | translate"
-                    (click)="copyIp()"
-                  >
-                    <fa-icon
-                      [icon]="copied() ? icons.faCheck : icons.faCopy"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-              </div>
-
-              <div class="ip-card__row">
-                <span class="ip-card__label">{{ 'IP.CITY' | translate }}</span>
-                <span class="ip-card__value">{{ details.city }}</span>
-              </div>
-              <div class="ip-card__row">
-                <span class="ip-card__label">{{ 'IP.REGION' | translate }}</span>
-                <span class="ip-card__value">{{ details.region }}</span>
-              </div>
-              <div class="ip-card__row">
-                <span class="ip-card__label">{{ 'IP.COUNTRY' | translate }}</span>
-                <span class="ip-card__value">{{ details.country }}</span>
-              </div>
-              <div class="ip-card__row">
-                <span class="ip-card__label">{{ 'IP.ISP' | translate }}</span>
-                <span class="ip-card__value">{{ details.isp }}</span>
-              </div>
+    @switch (status()) {
+      @case ('loading') {
+        <div class="ip-state" role="status">
+          <span class="ft-spinner"></span>
+          <p class="ip-state__text">{{ 'IP.LOADING' | translate }}</p>
+        </div>
+      }
+      @case ('error') {
+        <div class="ip-state" role="alert">
+          <p class="ip-state__text ip-state__text--error">
+            {{ errorKey() | translate }}
+          </p>
+          <button
+            type="button"
+            class="ft-btn ft-btn--outline"
+            (click)="loadIpDetails()"
+          >
+            <fa-icon [icon]="icons.faRotateRight" aria-hidden="true" />
+            {{ 'IP.RETRY' | translate }}
+          </button>
+        </div>
+      }
+      @case ('success') {
+        @if (info(); as details) {
+          <dl class="ft-kv">
+            <div class="ft-kv__row">
+              <dt class="ft-kv__key">{{ 'IP.IP_ADDRESS' | translate }}</dt>
+              <dd class="ft-kv__value ft-kv__value--lg ft-mono">
+                {{ details.ip }}
+                <button
+                  type="button"
+                  class="ft-btn ft-btn--secondary ft-btn--sm ft-copy ip-copy"
+                  [class.is-copied]="copied()"
+                  [attr.aria-label]="(copied() ? 'IP.COPIED' : 'IP.COPY') | translate"
+                  (click)="copyIp()"
+                >
+                  <fa-icon
+                    [icon]="copied() ? icons.faCheck : icons.faCopy"
+                    aria-hidden="true"
+                  />
+                </button>
+              </dd>
             </div>
-          }
+            <div class="ft-kv__row">
+              <dt class="ft-kv__key">{{ 'IP.CITY' | translate }}</dt>
+              <dd class="ft-kv__value">{{ details.city }}</dd>
+            </div>
+            <div class="ft-kv__row">
+              <dt class="ft-kv__key">{{ 'IP.REGION' | translate }}</dt>
+              <dd class="ft-kv__value">{{ details.region }}</dd>
+            </div>
+            <div class="ft-kv__row">
+              <dt class="ft-kv__key">{{ 'IP.COUNTRY' | translate }}</dt>
+              <dd class="ft-kv__value">{{ details.country }}</dd>
+            </div>
+            <div class="ft-kv__row">
+              <dt class="ft-kv__key">{{ 'IP.ISP' | translate }}</dt>
+              <dd class="ft-kv__value">{{ details.isp }}</dd>
+            </div>
+          </dl>
+
+          <div class="ip-notes">
+            <p class="ft-alert ft-alert--info">{{ 'IP.NOTE' | translate }}</p>
+            @if (isPrivate()) {
+              <p class="ft-alert ft-alert--info">{{ 'IP.PRIVATE_HINT' | translate }}</p>
+            }
+          </div>
         }
       }
-    </div>
-  </div>
-</div>
+    }
+  </section>
+</app-tool-shell>

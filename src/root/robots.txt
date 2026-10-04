@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# AI assistants and answer engines are welcome. A plain-text summary of this
+# site, written for machine readers, lives at /llms.txt.
+Sitemap: https://www.fengtech.com.au/sitemap.xml

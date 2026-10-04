@@ -1,0 +1,124 @@
+<!--
+  The click handler only detects a press on the dialog's own backdrop area —
+  it is not an interactive control. Escape already closes the palette
+  (natively, via `cancel`), so there is no keyboard equivalent to add, and
+  `tabindex="-1"` keeps the element out of the tab order.
+-->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -->
+<dialog
+  #dialog
+  class="palette"
+  tabindex="-1"
+  aria-labelledby="palette-title"
+  (click)="onDialogClick($event)"
+  (cancel)="onCancel($event)"
+  (close)="onNativeClose()"
+>
+  <div class="palette__panel">
+    <h2 id="palette-title" class="ft-sr-only">{{ 'PALETTE.TITLE' | translate }}</h2>
+
+    <div class="palette__field">
+      <fa-icon
+        class="palette__icon"
+        [icon]="icons.faMagnifyingGlass"
+        aria-hidden="true"
+      />
+      <input
+        #search
+        type="text"
+        class="palette__input"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        aria-controls="palette-list"
+        [attr.aria-activedescendant]="
+          results().length ? 'palette-item-' + activeIndex() : null
+        "
+        [placeholder]="'PALETTE.PLACEHOLDER' | translate"
+        [value]="query()"
+        (input)="onInput($event)"
+        (keydown)="onKeydown($event)"
+      />
+      <kbd class="ft-kbd palette__esc">Esc</kbd>
+    </div>
+
+    <div id="palette-list" class="palette__list" role="listbox">
+      @if (results().length === 0) {
+        <p class="palette__empty">{{ 'PALETTE.EMPTY' | translate }}</p>
+      }
+
+      @if (pageResults().length) {
+        <div role="group" [attr.aria-label]="'PALETTE.GROUP_PAGES' | translate">
+          <p class="palette__group" aria-hidden="true">
+            {{ 'PALETTE.GROUP_PAGES' | translate }}
+          </p>
+          @for (item of pageResults(); track item.id) {
+            <button
+              type="button"
+              role="option"
+              class="palette__item"
+              [id]="'palette-item-' + indexOf(item)"
+              [class.is-active]="indexOf(item) === activeIndex()"
+              [attr.aria-selected]="indexOf(item) === activeIndex()"
+              (click)="go(item)"
+              (mouseenter)="activeIndex.set(indexOf(item))"
+            >
+              <fa-icon
+                class="palette__item-icon"
+                [icon]="item.icon"
+                aria-hidden="true"
+              />
+              <span class="palette__item-label">{{ item.label }}</span>
+              <fa-icon
+                class="palette__item-go"
+                [icon]="icons.faArrowRight"
+                aria-hidden="true"
+              />
+            </button>
+          }
+        </div>
+      }
+
+      @if (toolResults().length) {
+        <div role="group" [attr.aria-label]="'PALETTE.GROUP_TOOLS' | translate">
+          <p class="palette__group" aria-hidden="true">
+            {{ 'PALETTE.GROUP_TOOLS' | translate }}
+          </p>
+          @for (item of toolResults(); track item.id) {
+            <button
+              type="button"
+              role="option"
+              class="palette__item"
+              [id]="'palette-item-' + indexOf(item)"
+              [class.is-active]="indexOf(item) === activeIndex()"
+              [attr.aria-selected]="indexOf(item) === activeIndex()"
+              (click)="go(item)"
+              (mouseenter)="activeIndex.set(indexOf(item))"
+            >
+              <fa-icon
+                class="palette__item-icon"
+                [icon]="item.icon"
+                aria-hidden="true"
+              />
+              <span class="palette__item-label">{{ item.label }}</span>
+              <fa-icon
+                class="palette__item-go"
+                [icon]="icons.faArrowRight"
+                aria-hidden="true"
+              />
+            </button>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="palette__footer" aria-hidden="true">
+      <span
+        ><kbd class="ft-kbd">↑</kbd><kbd class="ft-kbd">↓</kbd>
+        {{ 'PALETTE.HINT_NAVIGATE' | translate }}</span
+      >
+      <span><kbd class="ft-kbd">↵</kbd> {{ 'PALETTE.HINT_SELECT' | translate }}</span>
+      <span><kbd class="ft-kbd">Esc</kbd> {{ 'PALETTE.HINT_CLOSE' | translate }}</span>
+    </div>
+  </div>
+</dialog>

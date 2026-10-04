@@ -91,15 +91,18 @@ export const CLICK_SOUNDS: readonly ClickSoundId[] = [
   'pulse',
 ];
 
-/** Common practice tempos shown as quick-select chips. */
-export const TEMPO_PRESETS: readonly { bpm: number; label: string }[] = [
-  { bpm: 50, label: 'Largo' },
-  { bpm: 66, label: 'Adagio' },
-  { bpm: 76, label: 'Andante' },
-  { bpm: 96, label: 'Moderato' },
-  { bpm: 132, label: 'Allegro' },
-  { bpm: 160, label: 'Vivace' },
-  { bpm: 176, label: 'Presto' },
+/**
+ * Common practice tempos shown as quick-select chips. The names stay Italian —
+ * `labelKey` is the translation key, so the Chinese copy can add a gloss.
+ */
+export const TEMPO_PRESETS: readonly { bpm: number; labelKey: string }[] = [
+  { bpm: 50, labelKey: 'METRONOME.TEMPO_LARGO' },
+  { bpm: 66, labelKey: 'METRONOME.TEMPO_ADAGIO' },
+  { bpm: 76, labelKey: 'METRONOME.TEMPO_ANDANTE' },
+  { bpm: 96, labelKey: 'METRONOME.TEMPO_MODERATO' },
+  { bpm: 132, labelKey: 'METRONOME.TEMPO_ALLEGRO' },
+  { bpm: 160, labelKey: 'METRONOME.TEMPO_VIVACE' },
+  { bpm: 176, labelKey: 'METRONOME.TEMPO_PRESTO' },
 ];
 
 /** A named, saveable pattern (BPM + signature + grid + accents). */

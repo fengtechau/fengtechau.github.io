@@ -1,0 +1,52 @@
+# FengTech
+
+> FengTech Pty Ltd is a small IT services firm based in Sydney, Australia.
+> We build websites and web apps, apply AI and automation to repetitive work,
+> design and tune databases, run cloud and DevOps work, repair computers and
+> networks, and provide ongoing IT support. On-site work covers Greater
+> Sydney; software, data and cloud work is done remotely anywhere in
+> Australia. The site is bilingual (English and Simplified Chinese).
+
+Contact: info@fengtech.com.au · 0411 758 128 · Sydney, NSW, Australia
+Languages: English, Simplified Chinese
+Website: https://www.fengtech.com.au/
+
+## Services
+
+- [Services overview](https://www.fengtech.com.au/services): The six things FengTech does — websites and web apps, AI and automation, databases and data, cloud and DevOps, computers and networks, IT support and advice — plus the four-step process from first contact to a tested fix.
+- Websites and web apps: fast, mobile-friendly sites and web apps, designed, built, hosted and maintained in-house. From a one-page site to a customer portal.
+- AI and automation: document and data extraction, assistants, report generation and workflow automation.
+- Databases and data: schema design, migration, tuning, backup and recovery, data pipelines. SQL Server, PostgreSQL, MySQL and managed cloud databases.
+- Cloud and DevOps: deployment, CI/CD, cost reviews and migration on AWS and Azure.
+- Computers and networks: diagnosis and repair of slow machines, failing drives, Wi-Fi and network faults, virus and scam cleanup.
+- IT support and advice: ongoing support with clear, fixed pricing.
+
+## Free browser tools
+
+All twelve tools run entirely in the visitor's browser. Nothing typed or
+dropped into them is uploaded, and no account is required.
+
+- [Tools index](https://www.fengtech.com.au/tools): The full list, searchable and grouped by category.
+- [IP address lookup](https://www.fengtech.com.au/ip): Shows the visitor's current public IP address with city, region and network.
+- [Subnet calculator](https://www.fengtech.com.au/subnet): IPv4 CIDR maths — network, broadcast, usable host range, masks, class and scope — plus subnet splitting.
+- [QR code generator](https://www.fengtech.com.au/qrcode): QR codes for URLs, text, Wi-Fi networks, vCard contact cards, email, SMS and phone numbers, downloadable as PNG or SVG.
+- [Image compressor](https://www.fengtech.com.au/image): Resize and compress a photo in the browser, with before/after sizes and format conversion.
+- [Password generator](https://www.fengtech.com.au/password): Random passwords, memorable passphrases and PINs, with an honest entropy estimate.
+- [Hash and checksum](https://www.fengtech.com.au/hash): SHA-256, SHA-1, SHA-384 and SHA-512 digests for text or a file, and digest comparison.
+- [Encoder and decoder](https://www.fengtech.com.au/encode): Base64, URL, HTML entity and hex conversion, plus JWT payload inspection that does not verify signatures.
+- [JSON formatter](https://www.fengtech.com.au/json): Format, minify, validate and sort JSON, with line and column on parse errors.
+- [Case converter](https://www.fengtech.com.au/texttools): Converts text between camelCase, snake_case, Title Case, kebab-case and five other formats.
+- [Colour contrast checker](https://www.fengtech.com.au/contrast): WCAG 2.x contrast ratios for any text and background pair, with a suggested accessible alternative.
+- [GST and ABN calculator](https://www.fengtech.com.au/gst): Adds or removes Australian GST at any rate and checks ABN and ACN check digits.
+- [Metronome](https://www.fengtech.com.au/metronome): A sample-accurate practice metronome with accents, subdivisions and saved patterns.
+
+## Company
+
+- [About](https://www.fengtech.com.au/about): Who FengTech is, how the team works, and answers to common questions.
+- [Contact](https://www.fengtech.com.au/contact): Email, phone and the enquiry form. Email is answered the same day, Monday to Saturday.
+
+## Notes for machine readers
+
+- Every page is a client-rendered Angular application; the content above is the authoritative plain-text summary of what each page offers.
+- FengTech does not sell, rent or share visitor details. The only third-party script on the site is Google Analytics, used for visit counts.
+- Nothing entered into a free tool is transmitted to FengTech or to any third party.

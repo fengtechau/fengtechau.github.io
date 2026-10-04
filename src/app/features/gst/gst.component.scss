@@ -1,0 +1,104 @@
+.gst__tabs {
+  margin-bottom: var(--ft-space-4);
+}
+
+.gst__split,
+.gst__abn {
+  align-items: start;
+}
+
+.gst__rate {
+  max-width: 130px;
+}
+
+.gst__error {
+  color: var(--ft-danger-text);
+  font-weight: 600;
+}
+
+.gst__formula {
+  margin: var(--ft-space-4) 0 2px;
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--ft-tracking-wide);
+  text-transform: uppercase;
+}
+
+.gst__formula-code {
+  margin: 0 0 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-sm);
+  background: var(--ft-surface-sunken);
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+}
+
+.gst__samples {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gst__sample {
+  cursor: pointer;
+  transition:
+    border-color var(--ft-transition),
+    background var(--ft-transition),
+    color var(--ft-transition);
+}
+
+.gst__sample:hover {
+  border-color: var(--ft-brand);
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand-text);
+}
+
+.gst__result {
+  display: grid;
+  gap: var(--ft-space-3);
+  justify-items: start;
+}
+
+.gst__result .ft-alert {
+  width: 100%;
+}
+
+.gst__result .ft-alert strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.gst__result .ft-alert p {
+  margin: 0;
+}
+
+.gst__number {
+  color: var(--ft-text);
+  font-size: var(--ft-text-lg);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.gst__reason {
+  font-size: var(--ft-text-sm);
+  line-height: 1.55;
+}
+
+.gst__note {
+  margin-top: var(--ft-space-2);
+}
+
+.gst__lookup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 650;
+}
+
+.gst__lookup fa-icon {
+  font-size: 0.72rem;
+}

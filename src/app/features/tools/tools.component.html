@@ -1,81 +1,73 @@
-<div class="ft-page">
-  <div class="ft-container">
-    <header class="tools__header">
-      <span class="tools__header-icon"
-        ><fa-icon [icon]="icons.faFont" aria-hidden="true"
-      /></span>
-      <div>
-        <h1 class="tools__title">{{ 'TOOLS.TITLE' | translate }}</h1>
-        <p class="tools__subtitle">{{ 'TOOLS.SUBTITLE' | translate }}</p>
-      </div>
-    </header>
+<app-tool-shell toolId="texttools">
+  <div class="ft-panel tools__layout">
+    <div class="ft-field">
+      <label class="ft-label" for="input-text">
+        {{ 'TOOLS.INPUT_LABEL' | translate }}
+      </label>
+      <textarea
+        id="input-text"
+        class="ft-textarea ft-textarea--plain tools__io"
+        [placeholder]="'TOOLS.INPUT_PLACEHOLDER' | translate"
+        [value]="inputText()"
+        (input)="inputText.set($any($event.target).value)"
+      ></textarea>
+    </div>
 
-    <div class="tools__panel">
-      <div class="tools__field">
-        <label class="tools__label" for="input-text">{{
-          'TOOLS.INPUT_LABEL' | translate
-        }}</label>
-        <textarea
-          id="input-text"
-          class="tools__textarea"
-          rows="10"
-          [placeholder]="'TOOLS.INPUT_PLACEHOLDER' | translate"
-          [value]="inputText()"
-          (input)="inputText.set($any($event.target).value)"
-        ></textarea>
-      </div>
-
-      <div class="tools__toolbar">
-        <div class="tools__select-wrap">
-          <label class="tools__label" for="case-select">{{
-            'TOOLS.CASE_LABEL' | translate
-          }}</label>
-          <select
-            id="case-select"
-            class="tools__select"
-            [value]="selectedCase()"
-            (change)="onCaseChange($event)"
-          >
-            @for (option of caseOptions; track option) {
-              <option [value]="option">{{ caseLabels[option] }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="tools__actions">
-          <button
-            type="button"
-            class="ft-btn"
-            (click)="transformText()"
-            [disabled]="!inputText().trim()"
-          >
-            <fa-icon [icon]="icons.faArrowsRotate" aria-hidden="true" />
-            {{ 'TOOLS.CONVERT' | translate }}
-          </button>
-          <button type="button" class="ft-btn ft-btn--secondary" (click)="clearText()">
-            <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
-            {{ 'TOOLS.CLEAR' | translate }}
-          </button>
-        </div>
+    <div class="ft-toolbar">
+      <div class="ft-field tools__case">
+        <label class="ft-label" for="case-select">
+          {{ 'TOOLS.CASE_LABEL' | translate }}
+        </label>
+        <select
+          id="case-select"
+          class="ft-select"
+          [value]="selectedCase()"
+          (change)="onCaseChange($event)"
+        >
+          @for (option of caseOptions; track option) {
+            <option [value]="option">{{ caseLabel(option) }}</option>
+          }
+        </select>
       </div>
 
-      <div class="tools__field">
-        <label class="tools__label" for="output-text">{{
-          'TOOLS.OUTPUT_LABEL' | translate
-        }}</label>
-        <textarea
-          id="output-text"
-          class="tools__textarea"
-          rows="10"
-          readonly
-          [value]="outputText()"
-          aria-live="polite"
-        ></textarea>
+      <div class="ft-row">
         <button
           type="button"
-          class="ft-btn tools__copy"
+          class="ft-btn ft-btn--primary"
+          (click)="transformText()"
+          [disabled]="!inputText().trim()"
+        >
+          <fa-icon [icon]="icons.faArrowsRotate" aria-hidden="true" />
+          {{ 'TOOLS.CONVERT' | translate }}
+        </button>
+        <button type="button" class="ft-btn ft-btn--secondary" (click)="clearText()">
+          <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
+          {{ 'TOOLS.CLEAR' | translate }}
+        </button>
+      </div>
+    </div>
+
+    <div class="ft-field">
+      <label class="ft-label" for="output-text">
+        {{ 'TOOLS.OUTPUT_LABEL' | translate }}
+      </label>
+      <textarea
+        id="output-text"
+        class="ft-textarea tools__io"
+        readonly
+        aria-live="polite"
+        [value]="outputText()"
+      ></textarea>
+      <div class="ft-spread">
+        <p class="ft-hint tools__stats">
+          {{ 'TOOLS.STATS' | translate: stats() }}
+        </p>
+        <button
+          type="button"
+          class="ft-btn ft-btn--sm ft-copy"
           [class.ft-btn--outline]="!copied()"
           [class.ft-btn--success]="copied()"
+          [class.is-copied]="copied()"
           (click)="copyToClipboard()"
           [disabled]="!outputText()"
         >
@@ -88,4 +80,4 @@
       </div>
     </div>
   </div>
-</div>
+</app-tool-shell>

@@ -1,0 +1,295 @@
+<app-tool-shell toolId="json">
+  <div class="ft-tool__split ft-tool__split--aside">
+    <section class="ft-panel">
+      <div class="ft-spread json-panel__head">
+        <label class="ft-label" for="json-input">
+          {{ 'JSON.INPUT_LABEL' | translate }}
+        </label>
+        <span
+          class="ft-chip"
+          [class.ft-chip--success]="hasValue()"
+          [class.ft-chip--danger]="invalid()"
+        >
+          @if (hasValue()) {
+            <fa-icon [icon]="icons.faCheck" aria-hidden="true" />
+            {{ 'JSON.STATUS_VALID' | translate }}
+          } @else if (invalid()) {
+            <fa-icon [icon]="icons.faXmark" aria-hidden="true" />
+            {{ 'JSON.STATUS_INVALID' | translate }}
+          } @else {
+            {{ 'JSON.STATUS_EMPTY' | translate }}
+          }
+        </span>
+      </div>
+
+      <div class="ft-field">
+        <textarea
+          id="json-input"
+          class="ft-textarea json-input"
+          rows="12"
+          spellcheck="false"
+          autocomplete="off"
+          [value]="rawInput()"
+          (input)="onInputChange($event)"
+          [placeholder]="'JSON.INPUT_PLACEHOLDER' | translate"
+          [attr.aria-invalid]="invalid() ? 'true' : null"
+          [attr.aria-describedby]="
+            invalid() ? 'json-input-hint json-input-error' : 'json-input-hint'
+          "
+        ></textarea>
+        <p class="ft-hint" id="json-input-hint">{{ 'JSON.INPUT_HINT' | translate }}</p>
+      </div>
+
+      @if (error(); as failure) {
+        <div
+          class="ft-alert ft-alert--danger json-panel__alert"
+          id="json-input-error"
+          role="status"
+          aria-live="polite"
+        >
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faTriangleExclamation"
+            aria-hidden="true"
+          />
+          <div>
+            <p class="json-panel__alert-title">
+              {{ failure.key ? (failure.key | translate) : failure.message }}
+            </p>
+            @if (failure.key) {
+              <p class="ft-hint">{{ failure.message }}</p>
+            } @else if (failure.line !== null && failure.column !== null) {
+              <p class="ft-hint">
+                {{
+                  'JSON.ERROR_AT'
+                    | translate: { line: failure.line, column: failure.column }
+                }}
+              </p>
+            } @else {
+              <p class="ft-hint">{{ 'JSON.ERROR_UNKNOWN_POSITION' | translate }}</p>
+            }
+          </div>
+        </div>
+      } @else if (isEmpty()) {
+        <p class="ft-hint json-panel__alert">{{ 'JSON.EMPTY_HINT' | translate }}</p>
+      }
+
+      @if (errorLines().length) {
+        <div class="json-code-block">
+          <p class="ft-label" id="json-code-title">
+            {{ 'JSON.ERROR_CONTEXT' | translate }}
+          </p>
+          <div class="json-code" role="group" aria-labelledby="json-code-title">
+            @for (line of errorLines(); track line.number) {
+              <span class="json-code__line" [class.is-offending]="line.offending">
+                <span class="json-code__no">{{ line.number }}</span>
+                <span class="json-code__text">{{ line.text }}</span>
+              </span>
+            }
+          </div>
+        </div>
+      }
+
+      @if (isLarge()) {
+        <div class="ft-alert ft-alert--warning json-panel__alert">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faTriangleExclamation"
+            aria-hidden="true"
+          />
+          <div>
+            <p class="json-panel__alert-title">{{ 'JSON.LARGE_TITLE' | translate }}</p>
+            <p class="ft-hint">
+              {{
+                'JSON.LARGE_BODY' | translate: { size: bytesInText(), limit: limitText }
+              }}
+            </p>
+            @if (blocked()) {
+              <button
+                type="button"
+                class="ft-btn ft-btn--sm json-panel__alert-action"
+                (click)="confirmLarge()"
+              >
+                {{ 'JSON.LARGE_CONFIRM' | translate }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="ft-row json-panel__actions">
+        <button
+          type="button"
+          class="ft-btn ft-btn--secondary ft-btn--sm"
+          (click)="loadExample()"
+        >
+          <fa-icon [icon]="icons.faWandMagicSparkles" aria-hidden="true" />
+          {{ 'JSON.ACTION_EXAMPLE' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ft-btn ft-btn--ghost ft-btn--sm"
+          [disabled]="rawInput().length === 0"
+          (click)="clearInput()"
+        >
+          <fa-icon [icon]="icons.faBroom" aria-hidden="true" />
+          {{ 'JSON.ACTION_CLEAR' | translate }}
+        </button>
+      </div>
+    </section>
+
+    <div class="ft-stack">
+      <section class="ft-panel" aria-labelledby="json-stats-title">
+        <div class="ft-panel__head">
+          <h2 class="ft-panel__title" id="json-stats-title">
+            {{ 'JSON.STATS_LABEL' | translate }}
+          </h2>
+        </div>
+
+        @if (stats(); as summary) {
+          <dl class="json-stats">
+            <div class="json-stat">
+              <dt class="ft-kv__key">{{ 'JSON.STATS_BYTES_IN' | translate }}</dt>
+              <dd class="json-stat__value">{{ bytesInText() }}</dd>
+            </div>
+            <div class="json-stat">
+              <dt class="ft-kv__key">{{ 'JSON.STATS_BYTES_OUT' | translate }}</dt>
+              <dd class="json-stat__value">{{ bytesOutText() }}</dd>
+            </div>
+            <div class="json-stat">
+              <dt class="ft-kv__key">{{ 'JSON.STATS_TYPE' | translate }}</dt>
+              <dd class="json-stat__value">{{ summary.typeKey | translate }}</dd>
+            </div>
+            <div class="json-stat">
+              <dt class="ft-kv__key">{{ 'JSON.STATS_KEYS' | translate }}</dt>
+              <dd class="json-stat__value">{{ summary.keyCount }}</dd>
+            </div>
+            <div class="json-stat">
+              <dt class="ft-kv__key">{{ 'JSON.STATS_DEPTH' | translate }}</dt>
+              <dd class="json-stat__value">{{ summary.depth }}</dd>
+            </div>
+          </dl>
+        } @else if (tooDeep()) {
+          <p class="ft-hint">{{ 'JSON.DEEP_ERROR' | translate }}</p>
+        } @else {
+          <p class="ft-hint">{{ 'JSON.STATS_EMPTY' | translate }}</p>
+        }
+      </section>
+
+      <section class="ft-panel" aria-labelledby="json-output-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="json-output-title">
+              {{ 'JSON.OUTPUT_LABEL' | translate }}
+            </h2>
+            <output class="ft-panel__sub json-mode" aria-live="polite">
+              @if (compact()) {
+                {{ 'JSON.OUTPUT_MODE_MINIFIED' | translate }}
+              } @else {
+                {{ 'JSON.OUTPUT_MODE_FORMAT' | translate }}
+              }
+              @if (sorted()) {
+                <span> · {{ 'JSON.OUTPUT_MODE_SORTED' | translate }}</span>
+              }
+              @if (output()) {
+                <span> · {{ bytesOutText() }}</span>
+              }
+            </output>
+          </div>
+          <button
+            type="button"
+            class="ft-btn ft-btn--secondary ft-btn--sm ft-copy"
+            [class.is-copied]="copied()"
+            [disabled]="!output()"
+            (click)="copyOutput()"
+          >
+            <fa-icon [icon]="icons.faCopy" aria-hidden="true" />
+            {{ (copied() ? 'JSON.ACTION_COPIED' : 'JSON.ACTION_COPY') | translate }}
+          </button>
+        </div>
+
+        <fieldset class="ft-field json-fieldset">
+          <legend class="ft-label">{{ 'JSON.INDENT_LABEL' | translate }}</legend>
+          <div class="ft-segmented">
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="indent() === 2 ? 'true' : 'false'"
+              (click)="setIndent(2)"
+            >
+              {{ 'JSON.INDENT_2' | translate }}
+            </button>
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="indent() === 4 ? 'true' : 'false'"
+              (click)="setIndent(4)"
+            >
+              {{ 'JSON.INDENT_4' | translate }}
+            </button>
+            <button
+              type="button"
+              class="ft-segmented__item"
+              [attr.aria-pressed]="indent() === 'tab' ? 'true' : 'false'"
+              (click)="setIndent('tab')"
+            >
+              {{ 'JSON.INDENT_TAB' | translate }}
+            </button>
+          </div>
+        </fieldset>
+
+        <div class="ft-toolbar">
+          <button
+            type="button"
+            class="ft-btn ft-btn--sm"
+            [attr.aria-pressed]="compact() ? 'false' : 'true'"
+            [disabled]="!hasValue() || blocked()"
+            (click)="showFormatted()"
+          >
+            <fa-icon [icon]="icons.faWandMagicSparkles" aria-hidden="true" />
+            {{ 'JSON.ACTION_FORMAT' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ft-btn ft-btn--secondary ft-btn--sm"
+            [attr.aria-pressed]="compact() ? 'true' : 'false'"
+            [disabled]="!hasValue() || blocked()"
+            (click)="showMinified()"
+          >
+            <fa-icon [icon]="icons.faMinus" aria-hidden="true" />
+            {{ 'JSON.ACTION_MINIFY' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ft-btn ft-btn--secondary ft-btn--sm"
+            [attr.aria-pressed]="sorted() ? 'true' : 'false'"
+            [disabled]="!hasValue() || blocked()"
+            (click)="toggleSorted()"
+          >
+            <fa-icon [icon]="icons.faArrowDownAZ" aria-hidden="true" />
+            {{ 'JSON.ACTION_SORT' | translate }}
+          </button>
+        </div>
+
+        @if (blocked()) {
+          <p class="ft-alert ft-alert--warning json-panel__alert">
+            {{ 'JSON.OUTPUT_BLOCKED' | translate }}
+          </p>
+        } @else if (tooDeep()) {
+          <p class="ft-alert ft-alert--danger json-panel__alert">
+            {{ 'JSON.DEEP_ERROR' | translate }}
+          </p>
+        } @else if (output()) {
+          <pre
+            class="ft-output json-output"
+            role="region"
+            tabindex="0"
+            aria-labelledby="json-output-title"
+            >{{ output() }}</pre>
+        } @else {
+          <p class="ft-hint json-panel__alert">{{ 'JSON.OUTPUT_EMPTY' | translate }}</p>
+        }
+      </section>
+    </div>
+  </div>
+</app-tool-shell>

@@ -1,54 +1,54 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
-import {
-  faCopy,
-  faLocationDot,
-  faRotateRight,
-  faNetworkWired,
-  faCheck,
-} from '@fortawesome/free-solid-svg-icons';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { faCheck, faCopy, faRotateRight } from '@fortawesome/free-solid-svg-icons';
+import { TranslatePipe } from '@ngx-translate/core';
 
-import { AppTitleService } from '../../core/services/app-title.service';
+import { ClipboardService } from '../../core/services/clipboard.service';
+import { ToolShellComponent } from '../../shared/ui/tool-shell/tool-shell.component';
 import { IpInfo, IpService } from './ip.service';
+import { isPrivateAddress } from './ip.utils';
 
 type IpStatus = 'loading' | 'success' | 'error';
 
+/**
+ * Public IP lookup.
+ *
+ * The page chrome (breadcrumb, icon, title and summary) comes from the shared
+ * tool shell; this component owns the request state and the result panel.
+ */
 @Component({
   selector: 'app-ip',
   standalone: true,
-  imports: [FontAwesomeModule, TranslatePipe],
+  imports: [FontAwesomeModule, TranslatePipe, ToolShellComponent],
   templateUrl: './ip.component.html',
-  styleUrls: ['./ip.component.scss'],
+  styleUrl: './ip.component.scss',
 })
 export class IpComponent implements OnInit {
   private readonly ipService = inject(IpService);
-  private readonly appTitleService = inject(AppTitleService);
-  private readonly i18n = inject(TranslateService);
+  private readonly clipboard = inject(ClipboardService);
 
   protected readonly icons = {
     faCopy,
-    faLocationDot,
-    faRotateRight,
-    faNetworkWired,
     faCheck,
+    faRotateRight,
   };
 
   readonly status = signal<IpStatus>('loading');
   readonly info = signal<IpInfo | null>(null);
-  readonly errorMessage = signal('');
-  readonly copied = signal(false);
+  readonly errorKey = signal('');
 
-  private copiedTimer: number | undefined;
+  readonly copied = computed(() => this.clipboard.isCopied('ip'));
+
+  /** True when the lookup returned an address that is not publicly routable. */
+  readonly isPrivate = computed(() => isPrivateAddress(this.info()?.ip ?? ''));
 
   ngOnInit(): void {
-    this.appTitleService.setTitle(this.i18n.instant('IP.TITLE'));
     this.loadIpDetails();
   }
 
   loadIpDetails(): void {
     this.status.set('loading');
-    this.errorMessage.set('');
+    this.errorKey.set('');
     this.info.set(null);
 
     this.ipService.getIpInfo().subscribe({
@@ -57,7 +57,7 @@ export class IpComponent implements OnInit {
         this.status.set('success');
       },
       error: () => {
-        this.errorMessage.set('IP.ERROR');
+        this.errorKey.set('IP.ERROR');
         this.status.set('error');
       },
     });
@@ -68,13 +68,6 @@ export class IpComponent implements OnInit {
     if (!ip || ip === 'N/A') {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(ip);
-      this.copied.set(true);
-      window.clearTimeout(this.copiedTimer);
-      this.copiedTimer = window.setTimeout(() => this.copied.set(false), 1600);
-    } catch {
-      // Clipboard unavailable — nothing else to do.
-    }
+    await this.clipboard.copyWithFeedback(ip, 'ip');
   }
 }

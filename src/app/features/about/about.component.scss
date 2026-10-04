@@ -23,17 +23,13 @@
   margin-top: 12px;
 }
 
+/* Chrome comes from `.ft-panel`; the quote accent stays local. */
 .about__note {
   display: grid;
   gap: 12px;
   margin-top: 20px;
-  padding: 20px 24px;
-  background: var(--ft-surface);
-  border: 1px solid var(--ft-border);
   border-left: 4px solid var(--ft-brand);
-  border-radius: var(--ft-radius-md);
-  box-shadow: var(--ft-shadow-sm);
-  color: var(--ft-brand);
+  color: var(--ft-brand-text);
 }
 
 .about__note fa-icon {
@@ -80,12 +76,8 @@
   inset: 2px;
 }
 
-.about__badge-spin {
-  /* Rotation is driven by the Web Animations API in the component. */
-}
-
 .about__badge-text {
-  fill: var(--ft-brand);
+  fill: var(--ft-brand-text);
   font-family: var(--ft-font-sans);
   font-size: 13px;
   font-weight: 700;
@@ -110,11 +102,9 @@
   gap: 10px;
 }
 
+/* Chrome comes from `.ft-card`; the details element owns its own padding. */
 .faq__item {
-  background: var(--ft-surface);
-  border: 1px solid var(--ft-border);
-  border-radius: var(--ft-radius-md);
-  box-shadow: var(--ft-shadow-sm);
+  padding: 0;
   overflow: hidden;
 }
 

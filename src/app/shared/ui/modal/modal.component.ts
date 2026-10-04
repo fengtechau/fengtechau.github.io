@@ -1,9 +1,15 @@
-import { Component, HostListener, input, output } from '@angular/core';
+import { Component, effect, ElementRef, input, output, viewChild } from '@angular/core';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import { faXmark } from '@fortawesome/free-solid-svg-icons';
+import { TranslatePipe } from '@ngx-translate/core';
 
 /**
- * Minimal accessible modal used for confirmations and small forms.
+ * Accessible modal built on the native `<dialog>` element.
+ *
+ * Using the platform dialog means focus trapping, an `inert` background,
+ * Escape handling and focus restore on close all come from the browser
+ * rather than from hand-rolled listeners, and the dialog is painted in the
+ * top layer so no `z-index` guess is needed.
  *
  * Usage:
  * ```html
@@ -15,9 +21,9 @@ import { faXmark } from '@fortawesome/free-solid-svg-icons';
 @Component({
   selector: 'app-modal',
   standalone: true,
-  imports: [FontAwesomeModule],
+  imports: [FontAwesomeModule, TranslatePipe],
   templateUrl: './modal.component.html',
-  styleUrls: ['./modal.component.scss'],
+  styleUrl: './modal.component.scss',
 })
 export class ModalComponent {
   readonly open = input(false);
@@ -28,21 +34,54 @@ export class ModalComponent {
 
   protected readonly icons = { faXmark };
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+
+  constructor() {
+    // Mirrors the `open` input onto the platform dialog. Reading the query
+    // inside the effect keeps it reactive to the view being created.
+    effect(() => {
+      const element = this.dialog()?.nativeElement;
+      if (!element) {
+        return;
+      }
+
+      if (this.open()) {
+        if (!element.open) {
+          element.showModal();
+        }
+      } else if (element.open) {
+        element.close();
+      }
+    });
+
+    // A click outside the dialog's box is a backdrop click. Escape and the
+    // `close` event are handled by the platform.
+    effect((onCleanup) => {
+      const element = this.dialog()?.nativeElement;
+      if (!element) {
+        return;
+      }
+
+      const onBackdropClick = (event: MouseEvent): void => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        const outside =
+          event.clientX < left ||
+          event.clientX > right ||
+          event.clientY < top ||
+          event.clientY > bottom;
+        if (outside) {
+          this.closed.emit();
+        }
+      };
+
+      element.addEventListener('click', onBackdropClick);
+      onCleanup(() => element.removeEventListener('click', onBackdropClick));
+    });
+  }
+
+  /** The platform closes on Escape; the parent still owns the open state. */
+  protected onNativeClose(): void {
     if (this.open()) {
-      this.closed.emit();
-    }
-  }
-
-  protected onBackdropClick(event: MouseEvent): void {
-    if (event.target === event.currentTarget) {
-      this.closed.emit();
-    }
-  }
-
-  protected onBackdropKeydown(event: KeyboardEvent): void {
-    if (event.code === 'Enter') {
       this.closed.emit();
     }
   }

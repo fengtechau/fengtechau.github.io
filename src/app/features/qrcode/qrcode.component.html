@@ -1,0 +1,665 @@
+<app-tool-shell toolId="qrcode">
+  <div class="ft-tool__split ft-tool__split--aside">
+    <!-- ============ Content ============ -->
+    <section class="ft-panel" aria-labelledby="qr-content-title">
+      <div class="ft-panel__head">
+        <div>
+          <h2 class="ft-panel__title" id="qr-content-title">
+            {{ 'QR.CONTENT_TITLE' | translate }}
+          </h2>
+          <p class="ft-panel__sub">{{ 'QR.CONTENT_SUB' | translate }}</p>
+        </div>
+      </div>
+
+      <div
+        class="ft-tabs qr-tabs"
+        role="tablist"
+        [attr.aria-label]="'QR.CONTENT_TITLE' | translate"
+      >
+        @for (type of contentTypes; track type) {
+          <button
+            type="button"
+            class="ft-tab"
+            role="tab"
+            [id]="'qr-tab-' + type"
+            [attr.aria-selected]="contentType() === type"
+            [attr.tabindex]="contentType() === type ? 0 : -1"
+            [attr.aria-controls]="'qr-panel-' + type"
+            (click)="selectType(type)"
+            (keydown)="onTypeKeydown($event, type)"
+          >
+            {{ typeKey(type) | translate }}
+          </button>
+        }
+      </div>
+
+      <p class="qr-tabs__desc ft-muted">
+        {{ descriptionKey(contentType()) | translate }}
+      </p>
+
+      <div
+        class="qr-panel"
+        role="tabpanel"
+        [id]="'qr-panel-' + contentType()"
+        [attr.aria-labelledby]="'qr-tab-' + contentType()"
+        tabindex="0"
+      >
+        @switch (contentType()) {
+          @case ('url') {
+            <div class="ft-field">
+              <label class="ft-label" for="qr-url">{{
+                'QR.URL_LABEL' | translate
+              }}</label>
+              <input
+                id="qr-url"
+                class="ft-input ft-input--mono"
+                type="text"
+                inputmode="url"
+                autocomplete="url"
+                spellcheck="false"
+                [attr.placeholder]="'QR.URL_PLACEHOLDER' | translate"
+                [value]="url()"
+                (input)="onTextInput($event, url)"
+              />
+              <p class="ft-hint">{{ 'QR.URL_HINT' | translate }}</p>
+            </div>
+          }
+
+          @case ('text') {
+            <div class="ft-field">
+              <label class="ft-label" for="qr-text">{{
+                'QR.TEXT_LABEL' | translate
+              }}</label>
+              <textarea
+                id="qr-text"
+                class="ft-textarea ft-textarea--plain"
+                rows="5"
+                [attr.placeholder]="'QR.TEXT_PLACEHOLDER' | translate"
+                [value]="text()"
+                (input)="onTextInput($event, text)"
+              ></textarea>
+              <p class="ft-hint">{{ 'QR.TEXT_HINT' | translate }}</p>
+            </div>
+          }
+
+          @case ('wifi') {
+            <div class="ft-stack">
+              <div class="ft-field">
+                <label class="ft-label" for="qr-ssid">{{
+                  'QR.WIFI_SSID' | translate
+                }}</label>
+                <input
+                  id="qr-ssid"
+                  class="ft-input"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  [attr.placeholder]="'QR.WIFI_SSID_PLACEHOLDER' | translate"
+                  [value]="wifiSsid()"
+                  (input)="onTextInput($event, wifiSsid)"
+                />
+              </div>
+
+              <div class="ft-grid-2">
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-security">
+                    {{ 'QR.WIFI_SECURITY' | translate }}
+                  </label>
+                  <select
+                    id="qr-security"
+                    class="ft-select"
+                    [value]="wifiSecurity()"
+                    (change)="onWifiSecurityChange($event)"
+                  >
+                    @for (security of wifiSecurities; track security) {
+                      <option [value]="security">
+                        {{ 'QR.WIFI_SECURITY_' + security | translate }}
+                      </option>
+                    }
+                  </select>
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-password">
+                    {{ 'QR.WIFI_PASSWORD' | translate }}
+                    @if (wifiSecurity() === 'nopass') {
+                      <span class="ft-label__optional">
+                        {{ 'QR.WIFI_PASSWORD_NA' | translate }}
+                      </span>
+                    }
+                  </label>
+                  <input
+                    id="qr-password"
+                    class="ft-input ft-input--mono"
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [disabled]="wifiSecurity() === 'nopass'"
+                    [value]="wifiPassword()"
+                    (input)="onTextInput($event, wifiPassword)"
+                  />
+                </div>
+              </div>
+
+              <label class="ft-check" for="qr-hidden">
+                <input
+                  id="qr-hidden"
+                  type="checkbox"
+                  [checked]="wifiHidden()"
+                  (change)="onCheckboxChange($event, wifiHidden)"
+                />
+                {{ 'QR.WIFI_HIDDEN' | translate }}
+              </label>
+
+              <p class="ft-hint">{{ 'QR.WIFI_HINT' | translate }}</p>
+            </div>
+          }
+
+          @case ('contact') {
+            <div class="ft-stack">
+              <div class="ft-grid-2">
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-name">{{
+                    'QR.CONTACT_NAME' | translate
+                  }}</label>
+                  <input
+                    id="qr-name"
+                    class="ft-input"
+                    type="text"
+                    autocomplete="name"
+                    [attr.placeholder]="'QR.CONTACT_NAME_PLACEHOLDER' | translate"
+                    [value]="contactName()"
+                    (input)="onTextInput($event, contactName)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-org">
+                    {{ 'QR.CONTACT_ORG' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-org"
+                    class="ft-input"
+                    type="text"
+                    autocomplete="organization"
+                    [value]="contactOrg()"
+                    (input)="onTextInput($event, contactOrg)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-title">
+                    {{ 'QR.CONTACT_TITLE' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-title"
+                    class="ft-input"
+                    type="text"
+                    autocomplete="organization-title"
+                    [value]="contactTitle()"
+                    (input)="onTextInput($event, contactTitle)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-phone">
+                    {{ 'QR.CONTACT_PHONE' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-phone"
+                    class="ft-input ft-input--mono"
+                    type="tel"
+                    autocomplete="tel"
+                    [value]="contactPhone()"
+                    (input)="onTextInput($event, contactPhone)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-contact-email">
+                    {{ 'QR.CONTACT_EMAIL' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-contact-email"
+                    class="ft-input ft-input--mono"
+                    type="email"
+                    autocomplete="email"
+                    [value]="contactEmail()"
+                    (input)="onTextInput($event, contactEmail)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-website">
+                    {{ 'QR.CONTACT_WEBSITE' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-website"
+                    class="ft-input ft-input--mono"
+                    type="url"
+                    autocomplete="url"
+                    spellcheck="false"
+                    [attr.placeholder]="'QR.URL_PLACEHOLDER' | translate"
+                    [value]="contactWebsite()"
+                    (input)="onTextInput($event, contactWebsite)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-street">
+                    {{ 'QR.CONTACT_STREET' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-street"
+                    class="ft-input"
+                    type="text"
+                    autocomplete="street-address"
+                    [value]="contactStreet()"
+                    (input)="onTextInput($event, contactStreet)"
+                  />
+                </div>
+
+                <div class="ft-field">
+                  <label class="ft-label" for="qr-unit">
+                    {{ 'QR.CONTACT_UNIT' | translate }}
+                    <span class="ft-label__optional">{{
+                      'QR.OPTIONAL' | translate
+                    }}</span>
+                  </label>
+                  <input
+                    id="qr-unit"
+                    class="ft-input"
+                    type="text"
+                    [value]="contactUnit()"
+                    (input)="onTextInput($event, contactUnit)"
+                  />
+                </div>
+              </div>
+
+              <p class="ft-hint">{{ 'QR.CONTACT_HINT' | translate }}</p>
+            </div>
+          }
+
+          @case ('email') {
+            <div class="ft-stack">
+              <div class="ft-field">
+                <label class="ft-label" for="qr-email-to">{{
+                  'QR.EMAIL_TO' | translate
+                }}</label>
+                <input
+                  id="qr-email-to"
+                  class="ft-input ft-input--mono"
+                  type="email"
+                  autocomplete="email"
+                  [attr.placeholder]="'QR.EMAIL_TO_PLACEHOLDER' | translate"
+                  [value]="emailTo()"
+                  (input)="onTextInput($event, emailTo)"
+                />
+              </div>
+
+              <div class="ft-field">
+                <label class="ft-label" for="qr-email-subject">
+                  {{ 'QR.EMAIL_SUBJECT' | translate }}
+                  <span class="ft-label__optional">{{
+                    'QR.OPTIONAL' | translate
+                  }}</span>
+                </label>
+                <input
+                  id="qr-email-subject"
+                  class="ft-input"
+                  type="text"
+                  [value]="emailSubject()"
+                  (input)="onTextInput($event, emailSubject)"
+                />
+              </div>
+
+              <div class="ft-field">
+                <label class="ft-label" for="qr-email-body">
+                  {{ 'QR.EMAIL_BODY' | translate }}
+                  <span class="ft-label__optional">{{
+                    'QR.OPTIONAL' | translate
+                  }}</span>
+                </label>
+                <textarea
+                  id="qr-email-body"
+                  class="ft-textarea ft-textarea--plain"
+                  rows="4"
+                  [value]="emailBody()"
+                  (input)="onTextInput($event, emailBody)"
+                ></textarea>
+              </div>
+
+              <p class="ft-hint">{{ 'QR.EMAIL_HINT' | translate }}</p>
+            </div>
+          }
+
+          @case ('sms') {
+            <div class="ft-stack">
+              <div class="ft-field">
+                <label class="ft-label" for="qr-sms-number">{{
+                  'QR.SMS_NUMBER' | translate
+                }}</label>
+                <input
+                  id="qr-sms-number"
+                  class="ft-input ft-input--mono"
+                  type="tel"
+                  autocomplete="tel"
+                  [attr.placeholder]="'QR.PHONE_PLACEHOLDER' | translate"
+                  [value]="smsNumber()"
+                  (input)="onTextInput($event, smsNumber)"
+                />
+              </div>
+
+              <div class="ft-field">
+                <label class="ft-label" for="qr-sms-message">
+                  {{ 'QR.SMS_MESSAGE' | translate }}
+                  <span class="ft-label__optional">{{
+                    'QR.OPTIONAL' | translate
+                  }}</span>
+                </label>
+                <textarea
+                  id="qr-sms-message"
+                  class="ft-textarea ft-textarea--plain"
+                  rows="4"
+                  [attr.placeholder]="'QR.SMS_MESSAGE_PLACEHOLDER' | translate"
+                  [value]="smsMessage()"
+                  (input)="onTextInput($event, smsMessage)"
+                ></textarea>
+              </div>
+
+              <p class="ft-hint">{{ 'QR.SMS_HINT' | translate }}</p>
+            </div>
+          }
+
+          @case ('phone') {
+            <div class="ft-stack">
+              <div class="ft-field">
+                <label class="ft-label" for="qr-phone-number">
+                  {{ 'QR.PHONE_NUMBER' | translate }}
+                </label>
+                <input
+                  id="qr-phone-number"
+                  class="ft-input ft-input--mono"
+                  type="tel"
+                  autocomplete="tel"
+                  [attr.placeholder]="'QR.PHONE_PLACEHOLDER' | translate"
+                  [value]="phoneNumber()"
+                  (input)="onTextInput($event, phoneNumber)"
+                />
+              </div>
+
+              <p class="ft-hint">{{ 'QR.PHONE_HINT' | translate }}</p>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <!-- ============ Preview + options ============ -->
+    <div class="ft-stack">
+      <section class="ft-panel" aria-labelledby="qr-preview-title">
+        <div class="ft-panel__head">
+          <div>
+            <h2 class="ft-panel__title" id="qr-preview-title">
+              {{ 'QR.PREVIEW_TITLE' | translate }}
+            </h2>
+            <p class="ft-panel__sub">{{ 'QR.PREVIEW_SUB' | translate }}</p>
+          </div>
+        </div>
+
+        <div class="qr-stage" [class.qr-stage--checker]="transparent()">
+          <div
+            class="qr-frame"
+            [style.max-width.px]="size()"
+            [style.background]="frameColor()"
+          >
+            <canvas
+              #canvas
+              role="img"
+              [attr.aria-label]="'QR.PREVIEW_TITLE' | translate"
+            >
+            </canvas>
+          </div>
+
+          @if (!hasPayload()) {
+            <p class="qr-stage__empty" role="status">
+              <fa-icon [icon]="icons.faImage" aria-hidden="true" />
+              {{ 'QR.EMPTY_PREVIEW' | translate }}
+            </p>
+          }
+        </div>
+
+        @if (errorKey()) {
+          <p class="ft-alert ft-alert--danger qr-error" role="alert">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faTriangleExclamation"
+              aria-hidden="true"
+            />
+            <span>{{ errorKey() | translate }}</span>
+          </p>
+        } @else if (renderFailed()) {
+          <p class="ft-alert ft-alert--danger qr-error" role="alert">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faTriangleExclamation"
+              aria-hidden="true"
+            />
+            <span>{{ 'QR.ERROR_TOO_LONG' | translate }}</span>
+          </p>
+        }
+
+        <div class="ft-toolbar qr-actions">
+          <button
+            type="button"
+            class="ft-btn ft-btn--primary"
+            [disabled]="!hasPayload() || renderFailed()"
+            (click)="downloadPng()"
+          >
+            <fa-icon [icon]="icons.faDownload" aria-hidden="true" />
+            {{ 'QR.DOWNLOAD_PNG' | translate }}
+          </button>
+
+          <button
+            type="button"
+            class="ft-btn ft-btn--secondary"
+            [disabled]="!hasPayload() || renderFailed()"
+            (click)="downloadSvg()"
+          >
+            <fa-icon [icon]="icons.faDownload" aria-hidden="true" />
+            {{ 'QR.DOWNLOAD_SVG' | translate }}
+          </button>
+
+          @if (canCopyImage) {
+            <button
+              type="button"
+              class="ft-btn ft-btn--ghost ft-copy"
+              [class.is-copied]="copiedImage()"
+              [disabled]="!hasPayload() || renderFailed()"
+              (click)="copyImage()"
+            >
+              <fa-icon
+                [icon]="copiedImage() ? icons.faCheck : icons.faCopy"
+                aria-hidden="true"
+              />
+              {{ (copiedImage() ? 'QR.COPIED_IMAGE' : 'QR.COPY_IMAGE') | translate }}
+            </button>
+          }
+        </div>
+      </section>
+
+      <section class="ft-panel" aria-labelledby="qr-options-title">
+        <div class="ft-panel__head">
+          <h2 class="ft-panel__title" id="qr-options-title">
+            {{ 'QR.OPTIONS_TITLE' | translate }}
+          </h2>
+        </div>
+
+        <div class="ft-stack">
+          <div class="ft-field">
+            <label class="ft-label" for="qr-size">
+              {{ 'QR.SIZE' | translate }}
+              <span class="ft-label__optional qr-mono-value">{{ size() }} px</span>
+            </label>
+            <input
+              id="qr-size"
+              class="ft-range"
+              type="range"
+              min="128"
+              max="1024"
+              step="8"
+              [value]="size()"
+              (input)="onSizeInput($event)"
+            />
+            <p class="ft-hint">{{ 'QR.SIZE_HINT' | translate }}</p>
+          </div>
+
+          <div class="ft-field">
+            <label class="ft-label" for="qr-margin">
+              {{ 'QR.MARGIN' | translate }}
+              <span class="ft-label__optional qr-mono-value">{{ margin() }}</span>
+            </label>
+            <input
+              id="qr-margin"
+              class="ft-range"
+              type="range"
+              min="0"
+              max="8"
+              step="1"
+              [value]="margin()"
+              (input)="onMarginInput($event)"
+            />
+            <p class="ft-hint">{{ 'QR.MARGIN_HINT' | translate }}</p>
+          </div>
+
+          <div class="ft-field">
+            <label class="ft-label" for="qr-correction">
+              {{ 'QR.CORRECTION' | translate }}
+            </label>
+            <select
+              id="qr-correction"
+              class="ft-select ft-select--mono"
+              [value]="correctLevel()"
+              (change)="onCorrectLevelChange($event)"
+            >
+              @for (level of correctionLevels; track level) {
+                <option [value]="level">
+                  {{ 'QR.CORRECTION_' + level | translate }}
+                </option>
+              }
+            </select>
+            <p class="ft-hint">{{ correctionHintKey() | translate }}</p>
+          </div>
+
+          <div class="ft-grid-2">
+            <div class="ft-field">
+              <label class="ft-label" for="qr-dark">{{
+                'QR.DARK_COLOR' | translate
+              }}</label>
+              <input
+                id="qr-dark"
+                class="ft-input qr-color"
+                type="color"
+                [value]="darkColor()"
+                (input)="onTextInput($event, darkColor)"
+              />
+            </div>
+
+            <div class="ft-field">
+              <label class="ft-label" for="qr-light">{{
+                'QR.LIGHT_COLOR' | translate
+              }}</label>
+              <input
+                id="qr-light"
+                class="ft-input qr-color"
+                type="color"
+                [disabled]="transparent()"
+                [value]="lightColor()"
+                (input)="onTextInput($event, lightColor)"
+              />
+            </div>
+          </div>
+
+          <label class="ft-check" for="qr-transparent">
+            <input
+              id="qr-transparent"
+              type="checkbox"
+              [checked]="transparent()"
+              (change)="onCheckboxChange($event, transparent)"
+            />
+            {{ 'QR.TRANSPARENT' | translate }}
+          </label>
+
+          <p class="ft-hint">{{ 'QR.CONTRAST_HINT' | translate }}</p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ Encoded payload ============ -->
+  <section class="ft-panel" aria-labelledby="qr-payload-title">
+    <div class="ft-panel__head">
+      <div>
+        <h2 class="ft-panel__title" id="qr-payload-title">
+          {{ 'QR.PAYLOAD_TITLE' | translate }}
+        </h2>
+        <p class="ft-panel__sub">{{ 'QR.PAYLOAD_SUB' | translate }}</p>
+      </div>
+      <div class="ft-row">
+        <span class="ft-chip ft-chip--brand">
+          {{ 'QR.CHARS' | translate: { count: charCount() } }}
+        </span>
+        <span class="ft-chip ft-chip--violet">
+          {{ 'QR.LEVEL_CHIP' | translate: { level: correctLevel() } }}
+        </span>
+      </div>
+    </div>
+
+    @if (hasPayload()) {
+      <output class="ft-output qr-output" aria-live="polite">{{ payload() }}</output>
+
+      <div class="ft-toolbar">
+        <button
+          type="button"
+          class="ft-btn ft-btn--outline ft-copy"
+          [class.is-copied]="payloadCopied()"
+          [attr.aria-label]="'QR.COPY_ARIA' | translate"
+          (click)="copyPayload()"
+        >
+          <fa-icon
+            [icon]="payloadCopied() ? icons.faCheck : icons.faCopy"
+            aria-hidden="true"
+          />
+          {{ (payloadCopied() ? 'QR.COPIED' : 'QR.COPY') | translate }}
+        </button>
+      </div>
+    } @else {
+      <p class="ft-output qr-output qr-output--empty ft-muted" role="status">
+        {{ 'QR.PAYLOAD_EMPTY' | translate }}
+      </p>
+    }
+  </section>
+
+  <p class="ft-alert ft-alert--info" role="note">
+    <fa-icon class="ft-alert__icon" [icon]="icons.faCircleInfo" aria-hidden="true" />
+    <span>{{ 'QR.PRIVACY' | translate }}</span>
+  </p>
+</app-tool-shell>

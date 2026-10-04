@@ -1,26 +1,48 @@
-# FengTech — Company Website & Free Tools
+# FengTech — company site & free tools
 
-The FengTech (Sydney) company site plus three free web tools, built with
-**Angular 22**:
+The FengTech (Sydney) company site plus **twelve free browser tools**, built
+with **Angular 22**. Bilingual: English and Simplified Chinese.
 
-- **Home** — landing page: hero + stats, "why choose us", free tools and a
-  contact call-to-action (`/home`).
-- **Services** — six offerings (web, AI, data, cloud, computers, support)
-  with imagery + the four-step "how we work" (`/services`).
-- **About** — company story and FAQs (`/about`).
-- **Contact** — email, phone and how to reach us (`/contact`).
-- **IP Tools** — your current public IP address and location (`/ip`).
-- **Case Converter** — text conversion between 8 formats (`/texttools`).
-- **Metronome** — an accurate practice metronome for musicians (`/metronome`).
+## Pages
+
+| Route       | Page                                                                |
+| ----------- | ------------------------------------------------------------------- |
+| `/home`     | Landing page: hero, stats, why-us, free-tools bento, call to action |
+| `/services` | Six service lines plus the four-step "how we work"                  |
+| `/about`    | Company story and FAQs                                              |
+| `/contact`  | Email, phone, coverage, enquiry form and what happens next          |
+| `/tools`    | The tools index — searchable, grouped by category                   |
+
+## Free tools
+
+Every tool runs entirely in the browser. Nothing typed or dropped into one is
+uploaded, and none of them need an account. They are all listed in
+`src/app/core/tools/tool-registry.ts`, which drives the navigation, the tools
+index, the command palette and the home-page bento.
+
+| Route        | Tool                                                              |
+| ------------ | ----------------------------------------------------------------- |
+| `/ip`        | IP address lookup — current public IP, city, region, network      |
+| `/subnet`    | Subnet calculator — IPv4 CIDR maths and subnet splitting          |
+| `/qrcode`    | QR code generator — URL, text, Wi-Fi, vCard, email, SMS, phone    |
+| `/image`     | Image compressor — resize and re-encode a photo locally           |
+| `/password`  | Password generator — passwords, passphrases, PINs                 |
+| `/hash`      | Hash & checksum — SHA-256/1/384/512 for text or a file            |
+| `/encode`    | Encoder & decoder — Base64, URL, HTML, hex, JWT inspection        |
+| `/json`      | JSON formatter — format, minify, validate, sort                   |
+| `/texttools` | Case converter — eight naming formats                             |
+| `/contrast`  | Colour contrast checker — WCAG ratios and a passing alternative   |
+| `/gst`       | GST & ABN calculator — Australian GST maths and number validation |
+| `/metronome` | Metronome — sample-accurate practice click                        |
 
 ---
 
 ## Prerequisites
 
-| Tool    | Version                    | Note                          |
-| ------- | -------------------------- | ----------------------------- |
-| Node.js | 20.19+, 22.12+ or 24+      | Required by Angular CLI 22    |
-| npm     | 11+                        |                               |
+| Tool    | Version               | Note                       |
+| ------- | --------------------- | -------------------------- |
+| Node.js | 20.19+, 22.12+ or 24+ | Required by Angular CLI 22 |
+| npm     | 11+                   |                            |
 
 ## Getting started
 
@@ -31,14 +53,15 @@ npm start          # dev server at http://localhost:4200
 
 ## Scripts
 
-| Command           | Description                                |
-| ----------------- | ------------------------------------------ |
-| `npm start`       | Dev server with live reload                |
-| `npm run build`   | Production build → `dist/root/browser`     |
-| `npm test`        | Unit tests (Vitest, 80 tests)              |
-| `npm run lint`    | ESLint (angular-eslint, strict templates)  |
-| `npm run format`  | Prettier write                             |
-| `npm run format:check` | Prettier check (CI)                   |
+| Command                  | Description                                                     |
+| ------------------------ | --------------------------------------------------------------- |
+| `npm start`              | Dev server with live reload                                     |
+| `npm run build`          | Production build → `dist/root/browser` (also writes `404.html`) |
+| `npm test`               | Unit tests (Vitest)                                             |
+| `npm run lint`           | ESLint (angular-eslint, strict templates)                       |
+| `npm run format`         | Prettier write                                                  |
+| `npm run format:check`   | Prettier check (CI)                                             |
+| `npm run check:contrast` | Recompute the design tokens' WCAG contrast ratios               |
 
 ## Deploy (GitHub Pages)
 
@@ -47,8 +70,12 @@ npm run build
 npx angular-cli-ghpages --dir=dist/root/browser
 ```
 
-> The site is served from the custom domain in `CNAME`
-> (`www.fengtech.com.au`), so asset paths are absolute (`/assets/...`).
+The site is served from the custom domain in `CNAME`
+(`www.fengtech.com.au`), so asset paths are absolute (`/assets/...`).
+
+`npm run build` also runs `scripts/make-404.mjs`, which copies the built
+`index.html` to `404.html`. GitHub Pages has no server-side rewrite, so
+without that copy a deep link such as `/subnet` would fail on refresh.
 
 ---
 
@@ -56,102 +83,109 @@ npx angular-cli-ghpages --dir=dist/root/browser
 
 ```
 src/app/
-├── app.config.ts            # Router, HTTP, i18n providers
+├── app.config.ts            # Router (incl. View Transitions), HTTP, i18n
 ├── app.routes.ts            # Lazy-loaded feature routes
-├── app.component.*          # App shell: header/nav/footer
+├── app.component.*          # App shell: header, tools menu, drawer, footer
 ├── core/
-│   └── services/            # Theme + document title services
+│   ├── services/            # seo, clipboard, theme, locale, embedded
+│   └── tools/               # tool-registry.ts — the single list of tools
 ├── features/
-│   ├── home/                # Landing page (hero, why, tools, CTA)
-│   ├── services/            # Six services + how-we-work
-│   ├── about/               # Company story + FAQ
-│   ├── contact/             # Contact details
-│   ├── ip/                  # IP lookup (component + service)
-│   ├── tools/               # Case converter (component + pure util)
-│   └── metronome/           # Metronome feature
-│       ├── metronome.models.ts        # Domain types & constants
-│       ├── metronome.utils.ts         # Pure, unit-tested helpers
-│       ├── metronome-audio.service.ts # Web Audio click synthesis
-│       ├── metronome-storage.service.ts # localStorage persistence
-│       ├── metronome.service.ts       # State + scheduling engine
-│       └── metronome.component.*      # UI
-└── shared/
-    └── ui/modal/            # Reusable accessible modal
+│   ├── home/ services/ about/ contact/
+│   ├── tools-hub/           # /tools index: search + category filter
+│   ├── ip/ subnet/ qrcode/ image/ password/ hash/ encode/ json/
+│   ├── tools/               # case converter
+│   └── metronome/
+└── shared/ui/
+    ├── tool-shell/          # chrome every tool page shares
+    ├── command-palette/     # Ctrl/⌘ + K jump menu
+    └── modal/               # native <dialog> wrapper
 ```
 
 ### Conventions
 
-- **Standalone components** only; all feature pages are lazy-loaded.
-- **Signals** for state (with `OnPush` change detection).
-- **Strict TypeScript** + strict template checks (`strictTemplates`).
-- **Global design tokens** in `src/styles.scss` — colours, spacing, radii,
-  shadows, focus rings and the shared button system. No CSS framework.
-- **Brand assets + free stock imagery**: the company logo variants
-  (light/dark header, contact) and the photos under `assets/images/About/`
-  are local; the service / "why us" / "how we work" sections use free
-  [Pexels](https://www.pexels.com) photos hot-linked from `images.pexels.com`
-  (free for commercial use, no attribution required).
+- **Standalone components** only; every feature page is lazy-loaded.
+- **Signals** for state, `input()` / `computed()` / `linkedSignal()`.
+- **Strict TypeScript** and strict template checks (`strictTemplates`).
+- **One design system** in `src/styles.scss`: colour, type scale, spacing,
+  radii, elevation, motion and a control kit (`.ft-panel`, `.ft-field`,
+  `.ft-input`, `.ft-segmented`, `.ft-kv`, `.ft-alert`, …). No CSS framework.
+  Components consume `var(--ft-*)` tokens — never raw hex.
+- **All copy lives in `src/assets/i18n/{en,zh}.json`.** No hardcoded English
+  anywhere, including `alt`, `title`, `placeholder` and `aria-label`.
+- **Adding a tool** is documented in [docs/TOOL-BUILD-SPEC.md](docs/TOOL-BUILD-SPEC.md).
+
+### Keying the work
+
+- **Rows** — the `.ft-kv` family for key/value output.
+- **Feedback** — the `.ft-alert--{info,success,warning,danger}` family.
+- **Motion** — `.ft-reveal` for above-the-fold entrances, `.ft-in` for
+  scroll-driven reveals (progressive; it does nothing where
+  `animation-timeline` is unsupported). Everything is disabled under
+  `prefers-reduced-motion`.
 
 ### Colour theme
 
-A switcher in the header offers **Light** (default), **Dark** and **Auto**.
-**Auto** follows the day/night cycle in the *browser's time zone* (06:00–18:00
-light, otherwise dark) instead of the OS preference, and falls back to
-`prefers-color-scheme` when the local hour can't be resolved. The choice is
-saved in `localStorage` (`fengtech.theme`) and applied to
-`<html data-theme="…">` before first paint, so there is no flash on reload.
-An open tab re-checks the time every minute (and on tab focus) so it flips at
-dawn/dusk. Every page — metronome included — consumes the same tokens.
+A switcher in the header offers **Light**, **Dark** and **Auto**. **Auto**
+follows the day/night cycle in the _browser's time zone_ (06:00–18:00 light)
+rather than the OS preference, falling back to `prefers-color-scheme` when
+the local hour cannot be resolved. The choice is stored in `localStorage`
+(`fengtech.theme`) and applied to `<html data-theme="…">` before first paint,
+so there is no flash on reload; an open tab re-checks every minute and on tab
+focus.
+
+Both series define every token, so a component can never accidentally work in
+one theme and break in the other.
 
 ### Language
 
-The default UI language follows the browser's language preference
-(`navigator.languages`): Chinese-prefixed browsers get **中文**, everything
-else gets English. A language switcher (EN / 中文) in the header overrides it
-and is persisted to `localStorage` (`fengtech.lang`). The whole site —
-shell, home, IP tools, case converter and metronome — is bilingual, and
-`<html lang="…">` stays in sync. Translations are loaded before first paint
-(via an `APP_INITIALIZER`) so no raw keys ever flash.
+The default language follows the browser (`navigator.languages`):
+Chinese-prefixed browsers get **中文**, everything else English. The header
+switcher (EN / 中文) overrides it and persists to `localStorage`
+(`fengtech.lang`). Translations load before first paint via an
+`APP_INITIALIZER`, so no raw keys ever flash, and `<html lang>` stays in sync.
+`SeoService` re-applies the page title and meta description when the language
+changes.
 
-### Embedded mode
+### Discoverability
 
-FengTech is embedded as a live preview on sethfengli.com. When the app detects
-it is running inside an `<iframe>`, the shell hides its header and footer so
-the content reads as a clean panel rather than a "site inside a site". The
-day/night theme and language still resolve independently inside the frame.
+`src/index.html` carries `ProfessionalService` structured data, Open Graph and
+Twitter cards. `src/root/` holds `robots.txt`, `sitemap.xml` and `llms.txt` —
+the last written for AI assistants and answer engines rather than for
+crawlers, so the tools and services are described in plain text.
+
+### Verified without a browser?
+
+No — the visual and accessibility pass uses Playwright. See
+[docs/QUARTERLY-REFRESH.md](docs/QUARTERLY-REFRESH.md) §5:
+
+```bash
+node scripts/serve-dist.mjs 4300 &
+node scripts/verify-site.mjs http://127.0.0.1:4300
+```
+
+Screenshots and an axe report land in `docs/audit/<date>/`.
 
 ### Metronome timing model
 
 - A lightweight interval (25 ms) keeps clicks scheduled
-  `max(0.15 s, 2.5 × step)` ahead on the **Web Audio clock**, so playback
-  is sample-accurate and immune to `setInterval` jitter.
-- Visual highlights are queued with their audio timestamps and flushed
-  only when the clock reaches them — UI and sound stay in sync.
-- Scheduled clicks belong to a transport *generation*; stop, restart and
-  BPM/meter/subdivision changes bump the generation and cancel stale clips
-  (no overlaps, no ghost notes).
-- Background-throttled tabs re-anchor silently instead of bursting
-  missed clicks.
-- Mobile: optional **Wake Lock** keeps the screen on while practising,
-  plus fullscreen mode.
-
-### Metronome features
-
-| Area            | Details                                                                 |
-| --------------- | ----------------------------------------------------------------------- |
-| BPM             | 20–300 via slider, ± buttons (long-press acceleration), direct input, tempo chips |
-| Tap tempo       | Button or `T` key; averages recent taps                                  |
-| Time signatures | 1/4 2/4 3/4 4/4 5/4 · 6/8 7/8 8/8 9/8 12/8                               |
-| Subdivisions    | Quarter, eighth, triplet, sixteenth (per-beat grid)                      |
-| Accents         | Downbeat + group accents (3+3, 3+3+2, 2+2+3, …) for x/8 meters           |
-| Sounds          | Classic, woodblock, beep, pulse + master volume                          |
-| Visual feedback | Beat LEDs, per-cell flash, pulse animation on the play button            |
-| Patterns        | Save / overwrite / save-as / delete BPM+signature+grid presets           |
-| Keyboard        | `Space` play/pause · `↑/↓` ±1 BPM · `Shift+↑/↓` ±10 BPM · `T` tap       |
-| Practice timer  | Stopwatch with start / pause / reset                                     |
-
-## Verification
+  `max(0.15 s, 2.5 × step)` ahead on the **Web Audio clock**, so playback is
+  sample-accurate and immune to `setInterval` jitter.
+- Visual highlights are queued with their audio timestamps and flushed only
+  when the clock reaches them — UI and sound stay in sync.
+- Scheduled clicks belong to a transport _generation_; stop, restart and
+  BPM/meter/subdivision changes bump the generation and cancel stale clips.
+- Background-throttled tabs re-anchor silently instead of bursting missed
+  clicks.
+- Mobile: optional **Wake Lock** keeps the screen on while practising, plus
+  fullscreen mode.
 
 See [docs/METRONOME-CHECKLIST.md](docs/METRONOME-CHECKLIST.md) for the
-metronome acceptance checklist (120 BPM / 5-minute stability test, rapid
+acceptance checklist (120 BPM / 5-minute stability test, rapid
 BPM/signature switching, mobile behaviour).
+
+## Recurring maintenance
+
+This site gets a full review monthly or quarterly. The standing brief, the
+known gaps that need the owner's own information, the roadmap and the prompt
+to paste into a new session all live in
+[docs/QUARTERLY-REFRESH.md](docs/QUARTERLY-REFRESH.md).
