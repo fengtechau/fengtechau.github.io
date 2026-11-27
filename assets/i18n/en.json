@@ -404,6 +404,7 @@
     "SOUND_PULSE": "Pulse",
     "VOLUME": "Volume",
     "KEEP_AWAKE": "Keep the screen awake",
+    "SCREEN_OFF_HINT": "iPhone and iPad keep clicking with the screen locked — turn this off to save battery.",
     "FULLSCREEN": "Fullscreen",
     "EXIT_FULLSCREEN": "Exit fullscreen",
     "GRID_HINT": "Click or tap a cell to mute or unmute it. Bright means it sounds, dim means it is muted.",
