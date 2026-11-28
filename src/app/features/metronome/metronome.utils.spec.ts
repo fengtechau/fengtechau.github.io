@@ -9,6 +9,7 @@ import {
   computeAccentBeats,
   defaultGrouping,
   defaultPattern,
+  lastDueStep,
   normalizePattern,
   stepDurationSec,
   TapTempoTracker,
@@ -135,6 +136,32 @@ describe('cellLabel', () => {
     expect(cellLabel(0, 1, 2)).toBe('&');
     expect(cellLabel(0, 1, 3)).toBe('trip');
     expect(cellLabel(0, 2, 3)).toBe('let');
+  });
+});
+
+describe('lastDueStep', () => {
+  const steps = [{ time: 1 }, { time: 1.5 }, { time: 2 }, { time: 2.5 }];
+
+  it('returns -1 before the first step is due', () => {
+    expect(lastDueStep(steps, 0.9)).toBe(-1);
+    expect(lastDueStep([], 10)).toBe(-1);
+  });
+
+  it('returns the exact step whose time has been reached', () => {
+    expect(lastDueStep(steps, 1)).toBe(0);
+    expect(lastDueStep(steps, 1.5)).toBe(1);
+    expect(lastDueStep(steps, 2.49)).toBe(2);
+  });
+
+  it('resolves a clock jump to the latest due step instead of replaying', () => {
+    // A throttled tab returning 10 seconds later must snap forward, not
+    // walk the whole queue.
+    expect(lastDueStep(steps, 99)).toBe(3);
+  });
+
+  it('handles a single-element queue at both ends', () => {
+    expect(lastDueStep([{ time: 5 }], 4.99)).toBe(-1);
+    expect(lastDueStep([{ time: 5 }], 5)).toBe(0);
   });
 });
 

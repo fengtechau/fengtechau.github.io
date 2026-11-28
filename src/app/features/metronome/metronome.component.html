@@ -28,7 +28,7 @@
         [attr.aria-label]="'METRONOME.CONTROLS' | translate"
       >
         <!-- Tempo -->
-        <div class="ft-panel">
+        <div class="ft-panel metro__panel--tempo">
           <div class="metro__tempo-row">
             <label class="ft-label" for="bpm-input">
               {{ 'METRONOME.BPM' | translate }}
@@ -137,26 +137,31 @@
         </div>
 
         <!-- Time signature -->
-        <div class="ft-panel">
+        <div class="ft-panel metro__panel--signature">
           <div class="ft-field">
             <label class="ft-label" for="sig-select">
               {{ 'METRONOME.TIME_SIGNATURE' | translate }}
             </label>
-            <select
-              id="sig-select"
-              class="ft-select"
-              [value]="state().timeSignature"
-              (change)="onSigChange($event)"
-            >
+            <!--
+              The selection is driven per option: binding [value] on the select
+              runs before the @for options exist, so the browser kept showing
+              the first signature (1/4) while the grid played 4/4.
+            -->
+            <select id="sig-select" class="ft-select" (change)="onSigChange($event)">
               @for (sig of timeSignatures; track sig.value) {
-                <option [value]="sig.value">{{ sig.value }}</option>
+                <option
+                  [value]="sig.value"
+                  [selected]="sig.value === state().timeSignature"
+                >
+                  {{ sig.value }}
+                </option>
               }
             </select>
           </div>
         </div>
 
         <!-- Subdivision -->
-        <div class="ft-panel">
+        <div class="ft-panel metro__panel--subdivision">
           <div class="ft-field">
             <span class="ft-label" id="subdivision-label">
               {{ 'METRONOME.SUBDIVISION' | translate }}
@@ -184,7 +189,7 @@
         </div>
 
         <!-- Accent + grouping -->
-        <div class="ft-panel ft-spread">
+        <div class="ft-panel ft-spread metro__panel--accent">
           <label class="metro__switch">
             <input
               type="checkbox"
@@ -214,7 +219,7 @@
         </div>
 
         <!-- Sound + volume -->
-        <div class="ft-panel ft-stack">
+        <div class="ft-panel ft-stack metro__panel--sound">
           <div class="ft-field">
             <label class="ft-label" for="sound-select">
               {{ 'METRONOME.SOUND' | translate }}
@@ -252,7 +257,7 @@
         </div>
 
         <!-- Mobile helpers -->
-        <div class="ft-panel ft-spread">
+        <div class="ft-panel ft-stack metro__panel--awake">
           <label class="metro__switch">
             <input
               type="checkbox"
@@ -269,6 +274,9 @@
               {{ 'METRONOME.KEEP_AWAKE' | translate }}
             </span>
           </label>
+          <p class="ft-hint metro__awake-hint">
+            {{ 'METRONOME.SCREEN_OFF_HINT' | translate }}
+          </p>
         </div>
       </section>
 
@@ -305,7 +313,7 @@
         </div>
 
         <!-- Practice timer + patterns -->
-        <div class="ft-grid-2">
+        <div class="ft-grid-2 metro__practice">
           <div class="ft-panel ft-spread">
             <span class="metro__timer-icon"
               ><fa-icon [icon]="icons.faClock" aria-hidden="true"

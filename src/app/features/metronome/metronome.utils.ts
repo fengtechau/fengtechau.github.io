@@ -158,6 +158,35 @@ export function uid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * Index of the last event whose scheduled time has been reached, or `-1`
+ * when none has. `events` must be ordered by `time` (the transport queue is).
+ *
+ * A reading far ahead of the queue — a throttled tab returning, or an audio
+ * clock that jumped — resolves to the *latest* due event instead of
+ * replaying every missed one, so the visual playhead snaps back into phase
+ * rather than falling behind until the transport is restarted.
+ */
+export function lastDueStep<T extends { time: number }>(
+  events: readonly T[],
+  heardAt: number,
+): number {
+  if (events.length === 0 || heardAt < events[0].time) {
+    return -1;
+  }
+  let low = 0;
+  let high = events.length - 1;
+  while (low < high) {
+    const mid = (low + high + 1) >> 1;
+    if (events[mid].time <= heardAt) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return low;
+}
+
 /** Human label for a grid cell, e.g. beat 2, level "&" → "2&". */
 export function cellLabel(beat: number, level: number, levelsPerBeat: number): string {
   if (level === 0) {

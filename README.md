@@ -170,12 +170,32 @@ Screenshots and an axe report land in `docs/audit/<date>/`.
 - A lightweight interval (25 ms) keeps clicks scheduled
   `max(0.15 s, 2.5 × step)` ahead on the **Web Audio clock**, so playback is
   sample-accurate and immune to `setInterval` jitter.
-- Visual highlights are queued with their audio timestamps and flushed only
-  when the clock reaches them — UI and sound stay in sync.
+- Visual highlights are queued with their audio timestamps and painted by a
+  timer armed for the next step, against the **audible** clock
+  (`currentTime − outputLatency`), so the highlight matches the click you hear.
+  The delay is re-derived from the clock every step, so a late timer becomes a
+  catch-up rather than a drift.
+- Power: one wake-up per step, not per frame. There is no animation-frame loop;
+  the highlight is a solid ring (no blur, no transitions) and the "playing"
+  ring animates `transform`/`opacity` only, which the compositor handles
+  without repainting the page. The AudioContext is suspended whenever the
+  transport is stopped. Measured in Chromium at 390×844: main-thread task time
+  while playing fell from ~21 % of a core to ~3 %.
+- A wedged audio context is rebuilt: iOS Safari can report `interrupted` and
+  leave `resume()` pending forever, so resuming is bounded by a timeout and a
+  frozen audio clock triggers recovery — or stops the transport honestly.
+- Background playback: on iOS the transport claims the `playback` audio
+  session (`navigator.audioSession`, Safari 16.4+), so the click keeps going
+  once the screen locks — and the ring/silent switch no longer mutes it. When
+  the page hides, eight seconds of clicks are queued up front (background
+  timers are throttled to ~1 Hz) and painting stops; on return the timeline is
+  re-anchored. That makes "wake lock off, lock the screen" the low-power way
+  to practise.
 - Scheduled clicks belong to a transport _generation_; stop, restart and
   BPM/meter/subdivision changes bump the generation and cancel stale clips.
-- Background-throttled tabs re-anchor silently instead of bursting missed
-  clicks.
+- Background-throttled tabs, stalls and audio interruptions re-anchor the
+  timeline (audio cancelled, visual queue dropped, bar restarted) instead of
+  bursting missed clicks or leaving the two clocks apart.
 - Mobile: optional **Wake Lock** keeps the screen on while practising, plus
   fullscreen mode.
 

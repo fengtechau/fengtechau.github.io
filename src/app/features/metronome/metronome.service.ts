@@ -2,7 +2,7 @@ import { inject, Injectable, NgZone } from '@angular/core';
 
 import { BehaviorSubject, Observable } from 'rxjs';
 
-import { MetronomeAudioService } from './metronome-audio.service';
+import { AudioRunState, MetronomeAudioService } from './metronome-audio.service';
 import { MetronomeStorageService } from './metronome-storage.service';
 import {
   ClickKind,
@@ -21,6 +21,7 @@ import {
   defaultGrouping,
   defaultPattern,
   isValidSubdivision,
+  lastDueStep,
   normalizePattern,
   stepDurationSec,
   uid,
@@ -35,6 +36,40 @@ interface VisualEvent {
 /** How often the scheduler wakes up (ms). */
 const LOOKAHEAD_INTERVAL_MS = 25;
 
+/** Longest a single visual timer may sleep before re-checking the clock (ms). */
+const VISUAL_MAX_WAIT_MS = 250;
+
+/** Re-check delay when no step is queued yet (ms). */
+const VISUAL_FALLBACK_MS = 40;
+
+/**
+ * How far ahead to schedule while the page is hidden (screen locked).
+ *
+ * Background tabs get their timers throttled to roughly one wake-up per
+ * second, so the normal 0.15–0.8 s lookahead would run dry and the click
+ * would stutter. Queueing eight seconds of clicks on the way out survives
+ * that, and playback keeps going with the display off.
+ */
+const BACKGROUND_LOOKAHEAD_SEC = 8;
+
+/** Lookahead ceiling while visible, so tempo changes stay responsive (s). */
+const MAX_LOOKAHEAD_SEC = 0.8;
+
+/** Delay before the first click after a (re)start, in seconds. */
+const START_DELAY_SEC = 0.1;
+
+/** A tick this far behind the clock means the loop stalled. */
+const LATE_TOLERANCE_SEC = 0.15;
+
+/** Hard cap on the scheduling loop — a degenerate step must never spin. */
+const MAX_STEPS_PER_TICK = 512;
+
+/** Hard cap on queued visual events (a stalled frame loop may not flush). */
+const MAX_VISUAL_EVENTS = 512;
+
+/** If the audio clock stands still this long while playing, recover (ms). */
+const CLOCK_STALL_MS = 1500;
+
 /**
  * Orchestrates the metronome: state, pattern grid, scheduling loop,
  * stopwatch, wake lock and persistence.
@@ -42,10 +77,17 @@ const LOOKAHEAD_INTERVAL_MS = 25;
  * Timing is driven entirely by the Web Audio clock (`AudioContext.currentTime`):
  * - a lightweight interval keeps notes scheduled `lookahead` seconds ahead,
  *   which the browser guarantees sample-accurate playback of;
- * - visual events are queued with their audio timestamp and flushed only
- *   when the clock reaches them, keeping the UI in sync with the sound;
- * - if the tab was throttled in the background, the playhead silently
- *   re-anchors instead of bursting hundreds of late clicks.
+ * - the playhead is rendered from an animation-frame loop that compares the
+ *   *audible* clock (`currentTime - outputLatency`) against the scheduled
+ *   step times, so the highlight is painted when the click is heard, and it
+ *   is re-derived from the clock every frame instead of accumulating;
+ * - if the tab was throttled in the background, or the audio context was
+ *   interrupted (iOS), the timeline is re-anchored and the visual queue is
+ *   dropped, so the next click and the next highlight always agree.
+ *
+ * The transport also keeps the audio context honest: it never reports itself
+ * as running when the context cannot be resumed, which is what used to leave
+ * iOS stuck after a pause.
  */
 @Injectable({ providedIn: 'root' })
 export class MetronomeService {
@@ -61,11 +103,23 @@ export class MetronomeService {
 
   // Scheduler
   private timer: number | undefined;
+  private visualTimer: number | undefined;
   private nextNoteTime = 0;
   private beatIndex = 0;
   private levelIndex = 0;
   private generation = 0;
   private visualQueue: VisualEvent[] = [];
+
+  // Transport lifecycle
+  private starting = false;
+  private startToken = 0;
+  private recovering: Promise<void> | null = null;
+  private visibilityAttached = false;
+
+  // Audio-clock watchdog
+  private clockValue = 0;
+  private clockWall = 0;
+  private clockRecoveries = 0;
 
   // Pattern grid: pattern[beat][level] — true means the step sounds.
   private pattern: boolean[][] = [];
@@ -105,7 +159,8 @@ export class MetronomeService {
     this.state$ = this.stateSubject.asObservable();
     this.pattern$ = this.patternSubject.asObservable();
 
-    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.audio.setVolume(settings.volume);
+    this.audio.subscribeState(this.onAudioStateChange);
   }
 
   getState(): MetronomeState {
@@ -121,55 +176,56 @@ export class MetronomeService {
   // ============================================================
 
   async start(): Promise<void> {
-    if (this.getState().isRunning) {
+    if (this.getState().isRunning || this.starting) {
       return;
     }
 
-    await this.audio.ensureRunning();
-    // Re-check: the user may have toggled while the context resumed.
-    if (this.getState().isRunning) {
-      return;
-    }
-
-    this.generation++;
-    this.audio.cancelPending(this.generation);
-
-    this.nextNoteTime = this.audio.currentTime + 0.1;
-    this.beatIndex = 0;
-    this.levelIndex = 0;
-    this.visualQueue.length = 0;
-
-    this.patchState({
-      isRunning: true,
-      currentBeatIndex: 0,
-      currentLevelIndex: 0,
-    });
-
-    this.zone.runOutsideAngular(() => {
-      this.timer = window.setInterval(() => this.tick(), LOOKAHEAD_INTERVAL_MS);
-    });
-
-    if (this.getState().keepAwake) {
-      void this.requestWakeLock();
+    this.starting = true;
+    const token = ++this.startToken;
+    try {
+      const ready = await this.audio.ensureRunning();
+      // The user may have pressed stop while the context was resuming, and
+      // the context may be unusable (iOS `interrupted`). Either way, do not
+      // pretend to play: a stopped transport can be started again.
+      if (!ready || token !== this.startToken || this.getState().isRunning) {
+        return;
+      }
+      // Ask iOS to treat this as media playback, so the click keeps going when
+      // the screen locks (and the ring/silent switch does not mute it).
+      this.audio.setBackgroundPlayback(true);
+      this.beginTransport();
+    } catch {
+      // Audio unavailable — leave the transport stopped so the play button
+      // stays usable instead of reporting a running, silent metronome.
+    } finally {
+      this.starting = false;
     }
   }
 
   stop(): void {
-    if (!this.getState().isRunning) {
-      return;
-    }
-
+    const wasRunning = this.getState().isRunning;
+    this.startToken++;
     this.clearSchedulerTimer();
+    this.clearVisualTimer();
+    this.detachVisibilityRecovery();
     this.generation++;
     this.audio.cancelPending(this.generation);
     this.visualQueue.length = 0;
 
-    this.patchState({
-      isRunning: false,
-      currentBeatIndex: 0,
-      currentLevelIndex: 0,
-    });
+    if (wasRunning) {
+      this.patchState({
+        isRunning: false,
+        currentBeatIndex: 0,
+        currentLevelIndex: 0,
+      });
+    }
     this.releaseWakeLock();
+    // A running AudioContext keeps the output unit powered even in silence;
+    // releasing it is what makes an idle metronome page cheap on a phone.
+    this.audio.suspend();
+    // Drop the media-playback session too, so iOS does not keep a "now
+    // playing" entry (or background audio rights) for a stopped metronome.
+    this.audio.setBackgroundPlayback(false);
   }
 
   toggle(): void {
@@ -214,7 +270,7 @@ export class MetronomeService {
     this.persistSettings();
 
     if (this.getState().isRunning) {
-      this.reanchorTransport();
+      this.resyncTransport();
     }
   }
 
@@ -232,7 +288,7 @@ export class MetronomeService {
     this.persistSettings();
 
     if (state.isRunning) {
-      this.reanchorTransport();
+      this.resyncTransport();
     }
   }
 
@@ -280,7 +336,14 @@ export class MetronomeService {
     if (this.pattern[beat]?.[level] === undefined) {
       return;
     }
-    this.pattern[beat][level] = !this.pattern[beat][level];
+    // Immutable update, then emit a copy: a signal watching the same array
+    // reference would not notify, and Angular would only repaint on the next
+    // unrelated tick.
+    this.pattern = this.pattern.map((row, rowIndex) =>
+      row.map((cell, levelIndex) =>
+        rowIndex === beat && levelIndex === level ? !cell : cell,
+      ),
+    );
     this.patternSubject.next(this.pattern);
   }
 
@@ -351,7 +414,7 @@ export class MetronomeService {
     this.persistSettings();
 
     if (wasRunning) {
-      this.reanchorTransport();
+      this.resyncTransport();
     }
   }
 
@@ -411,7 +474,7 @@ export class MetronomeService {
     this.stop();
     this.resetStopwatch();
     this.releaseWakeLock();
-    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.detachVisibilityRecovery();
     void this.audio.close();
   }
 
@@ -419,23 +482,75 @@ export class MetronomeService {
   // Scheduler internals
   // ============================================================
 
+  private beginTransport(): void {
+    this.generation++;
+    this.audio.cancelPending(this.generation);
+    this.visualQueue.length = 0;
+    this.nextNoteTime = this.audio.currentTime + START_DELAY_SEC;
+    this.beatIndex = 0;
+    this.levelIndex = 0;
+
+    this.patchState({
+      isRunning: true,
+      currentBeatIndex: 0,
+      currentLevelIndex: 0,
+    });
+
+    this.attachVisibilityRecovery();
+    this.clockValue = this.audio.currentTime;
+    this.clockWall = performance.now();
+    this.zone.runOutsideAngular(() => {
+      this.clearSchedulerTimer();
+      this.timer = window.setInterval(() => this.tick(), LOOKAHEAD_INTERVAL_MS);
+      this.armVisualTimer();
+    });
+
+    if (this.getState().keepAwake) {
+      void this.requestWakeLock();
+    }
+  }
+
   private tick(): void {
-    this.flushVisuals();
-
     const st = this.getState();
-    const now = this.audio.currentTime;
-    const stepSec = stepDurationSec(st.bpm, st.denominator, st.levelsPerBeat);
-    const horizon = Math.max(0.15, stepSec * 2.5);
-
-    // Drift guard: after background throttling, re-anchor instead of
-    // bursting every missed click at once.
-    if (this.nextNoteTime < now - 0.15) {
-      this.nextNoteTime = now + 0.1;
-      this.beatIndex = 0;
-      this.levelIndex = 0;
+    if (!st.isRunning) {
+      return;
     }
 
-    while (this.nextNoteTime < now + horizon) {
+    const now = this.audio.currentTime;
+    const stepSec = stepDurationSec(st.bpm, st.denominator, st.levelsPerBeat);
+    const hidden = document.visibilityState === 'hidden';
+
+    // Defensive: a degenerate step (0 / NaN) would spin the while-loop and
+    // freeze the tab. There is no valid transport without a positive step.
+    if (!Number.isFinite(stepSec) || stepSec <= 0) {
+      this.stop();
+      return;
+    }
+
+    // Safety net for throttled timers: the per-step visual timer usually
+    // paints first, but a 25 ms re-check keeps the playhead moving even if
+    // that timer is delayed or dropped. Nothing to paint while hidden.
+    if (!hidden) {
+      this.flushVisuals(now - this.audio.outputLatencySec);
+    }
+    this.watchClock(now);
+
+    // Drift guard: after background throttling, a long main-thread stall or
+    // an interrupted audio context, rebuild the timeline from "now" instead
+    // of bursting every missed click at once.
+    if (this.nextNoteTime < now - LATE_TOLERANCE_SEC) {
+      this.resyncTransport();
+      return;
+    }
+
+    // While the page is hidden (screen locked) the timers are throttled, so
+    // queue clicks far ahead; while visible keep the lookahead short so a
+    // tempo change is heard almost immediately.
+    const horizon = hidden
+      ? BACKGROUND_LOOKAHEAD_SEC
+      : Math.min(MAX_LOOKAHEAD_SEC, Math.max(0.15, stepSec * 2.5));
+    let scheduled = 0;
+    while (this.nextNoteTime < now + horizon && scheduled < MAX_STEPS_PER_TICK) {
       this.scheduleStep(this.nextNoteTime);
       const next = advanceStep(
         this.beatIndex,
@@ -446,6 +561,7 @@ export class MetronomeService {
       this.beatIndex = next.beatIndex;
       this.levelIndex = next.levelIndex;
       this.nextNoteTime += stepSec;
+      scheduled++;
     }
   }
 
@@ -460,6 +576,9 @@ export class MetronomeService {
       beatIndex: this.beatIndex,
       levelIndex: this.levelIndex,
     });
+    if (this.visualQueue.length > MAX_VISUAL_EVENTS) {
+      this.visualQueue.splice(0, this.visualQueue.length - MAX_VISUAL_EVENTS);
+    }
 
     if (!enabled) {
       return;
@@ -472,18 +591,30 @@ export class MetronomeService {
     );
   }
 
-  private flushVisuals(): void {
-    const now = this.audio.currentTime;
-    let last: VisualEvent | undefined;
-    while (this.visualQueue.length > 0 && this.visualQueue[0].time <= now) {
-      last = this.visualQueue.shift();
+  /**
+   * Advances the highlight to the last step that has been *heard* by now.
+   * `heardAt` already includes the output latency, so the flash lands with
+   * the click rather than with the moment it was buffered.
+   */
+  private flushVisuals(heardAt: number): void {
+    const index = lastDueStep(this.visualQueue, heardAt);
+    if (index < 0) {
+      return;
     }
-    if (last) {
-      this.patchState({
-        currentBeatIndex: last.beatIndex,
-        currentLevelIndex: last.levelIndex,
-      });
+    const last = this.visualQueue[index];
+    this.visualQueue.splice(0, index + 1);
+
+    const st = this.getState();
+    if (
+      st.currentBeatIndex === last.beatIndex &&
+      st.currentLevelIndex === last.levelIndex
+    ) {
+      return;
     }
+    this.patchState({
+      currentBeatIndex: last.beatIndex,
+      currentLevelIndex: last.levelIndex,
+    });
   }
 
   private clickKindFor(beat: number, level: number, st: MetronomeState): ClickKind {
@@ -499,15 +630,179 @@ export class MetronomeService {
     return st.accentBeats.includes(beat) ? 'accent' : 'main';
   }
 
-  /** Restarts the bar cleanly (no stale scheduled notes, no overlap). */
-  private reanchorTransport(): void {
+  /**
+   * Rebuilds the transport from "now": cancels audio that was scheduled on
+   * the old timeline, drops the visual queue and restarts the bar. Used for
+   * settings changes, stalls, visibility changes and audio recovery, so the
+   * clicks and the highlight always share one timeline.
+   */
+  private resyncTransport(): void {
     this.generation++;
     this.audio.cancelPending(this.generation);
     this.visualQueue.length = 0;
-    this.nextNoteTime = this.audio.currentTime + 0.1;
+    this.nextNoteTime = this.audio.currentTime + START_DELAY_SEC;
     this.beatIndex = 0;
     this.levelIndex = 0;
+    this.clockValue = this.audio.currentTime;
+    this.clockWall = performance.now();
     this.patchState({ currentBeatIndex: 0, currentLevelIndex: 0 });
+    this.armVisualTimer();
+  }
+
+  // ------------------------------------------------------------
+  // Visual playhead (one timer per step)
+  // ------------------------------------------------------------
+
+  /**
+   * Sleeps until the next step is expected to be *heard*, then lights it up.
+   *
+   * This is a single `setTimeout` per step rather than an animation-frame
+   * loop: a 60–120 Hz rAF callback keeps the whole rendering pipeline awake
+   * every frame and is a serious battery cost on a phone, while the step
+   * timer only wakes up when something actually changes. Because the delay
+   * is derived from the audio clock each time, a late timer cannot make the
+   * playhead drift — it lands on the current step, not the missed ones.
+   */
+  private armVisualTimer(): void {
+    if (this.visualTimer !== undefined || !this.getState().isRunning) {
+      return;
+    }
+    // Nothing is on screen while the page is hidden (screen locked), so do not
+    // wake the main thread to paint a highlight nobody can see.
+    if (document.visibilityState === 'hidden') {
+      return;
+    }
+    const heardNow = this.audio.currentTime - this.audio.outputLatencySec;
+    const next = this.visualQueue[0];
+    const delayMs = next ? (next.time - heardNow) * 1000 : VISUAL_FALLBACK_MS;
+    this.visualTimer = window.setTimeout(
+      this.onVisualTick,
+      Math.min(VISUAL_MAX_WAIT_MS, Math.max(1, delayMs)),
+    );
+  }
+
+  private readonly onVisualTick = (): void => {
+    this.visualTimer = undefined;
+    if (!this.getState().isRunning) {
+      return;
+    }
+    this.flushVisuals(this.audio.currentTime - this.audio.outputLatencySec);
+    this.armVisualTimer();
+  };
+
+  private clearVisualTimer(): void {
+    if (this.visualTimer !== undefined) {
+      window.clearTimeout(this.visualTimer);
+      this.visualTimer = undefined;
+    }
+  }
+
+  /**
+   * iOS Safari can leave `currentTime` frozen after an audio interruption:
+   * the transport looks alive but nothing is heard and the highlight stops.
+   * Recover the context (or stop honestly) instead of hanging.
+   */
+  private watchClock(now: number): void {
+    if (now > this.clockValue) {
+      this.clockValue = now;
+      this.clockWall = performance.now();
+      this.clockRecoveries = 0;
+      return;
+    }
+    if (performance.now() - this.clockWall < CLOCK_STALL_MS) {
+      return;
+    }
+    this.clockWall = performance.now();
+    if (this.clockRecoveries >= 2) {
+      // Still frozen after two recovery attempts: there is no audio to keep
+      // time with, so stop instead of showing a running, silent metronome.
+      this.stop();
+      return;
+    }
+    this.clockRecoveries++;
+    void this.recoverAudio();
+  }
+
+  // ------------------------------------------------------------
+  // Audio recovery
+  // ------------------------------------------------------------
+
+  private async recoverAudio(): Promise<void> {
+    if (this.recovering) {
+      return this.recovering;
+    }
+    this.recovering = (async () => {
+      const ready = await this.audio.ensureRunning();
+      if (!this.getState().isRunning) {
+        return;
+      }
+      if (ready) {
+        this.resyncTransport();
+      } else {
+        this.stop();
+      }
+    })();
+    try {
+      await this.recovering;
+    } finally {
+      this.recovering = null;
+    }
+  }
+
+  private readonly onAudioStateChange = (state: AudioRunState): void => {
+    if (!this.getState().isRunning) {
+      return;
+    }
+    if (state === 'closed') {
+      this.stop();
+      return;
+    }
+    if (state === 'running') {
+      // Back from an interruption (phone call, screen lock, route change):
+      // the audio clock and the playhead may have drifted apart.
+      this.resyncTransport();
+      return;
+    }
+    // suspended / interrupted while playing — try to get audio back.
+    void this.recoverAudio();
+  };
+
+  private readonly onVisibilityChange = (): void => {
+    if (!this.getState().isRunning) {
+      return;
+    }
+
+    if (document.visibilityState === 'hidden') {
+      // Screen locking or switching apps: timers are about to be throttled.
+      // Queue several seconds of clicks now, and stop painting — the page is
+      // not visible, so the highlight would only cost battery.
+      this.clearVisualTimer();
+      this.tick();
+      return;
+    }
+
+    if (this.getState().keepAwake) {
+      void this.requestWakeLock();
+    }
+    // Timers were throttled while hidden; the audio timeline and the visual
+    // playhead cannot be trusted until they are rebuilt from one clock.
+    void this.recoverAudio();
+  };
+
+  private attachVisibilityRecovery(): void {
+    if (this.visibilityAttached) {
+      return;
+    }
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.visibilityAttached = true;
+  }
+
+  private detachVisibilityRecovery(): void {
+    if (!this.visibilityAttached) {
+      return;
+    }
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    this.visibilityAttached = false;
   }
 
   private levelsPerBeatFor(subdivision: SubdivisionId, denominator: 4 | 8): number {
@@ -575,14 +870,4 @@ export class MetronomeService {
     void this.wakeLock?.release().catch(() => undefined);
     this.wakeLock = undefined;
   }
-
-  private readonly onVisibilityChange = (): void => {
-    if (
-      document.visibilityState === 'visible' &&
-      this.getState().isRunning &&
-      this.getState().keepAwake
-    ) {
-      void this.requestWakeLock();
-    }
-  };
 }

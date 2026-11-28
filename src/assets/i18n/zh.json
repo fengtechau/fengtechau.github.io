@@ -404,6 +404,7 @@
     "SOUND_PULSE": "脉冲",
     "VOLUME": "音量",
     "KEEP_AWAKE": "保持屏幕常亮",
+    "SCREEN_OFF_HINT": "iPhone / iPad 锁屏后会继续播放，可以关掉这一项省电。",
     "FULLSCREEN": "全屏",
     "EXIT_FULLSCREEN": "退出全屏",
     "GRID_HINT": "点一下格子就能切换开关：亮着出声，暗着静音。",

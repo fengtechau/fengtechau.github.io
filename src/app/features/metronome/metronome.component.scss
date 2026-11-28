@@ -21,10 +21,8 @@
   --m-accent-soft: var(--ft-brand-soft);
   --m-beat: var(--ft-warning);
   --m-beat-soft: var(--ft-warning-soft);
-  --m-beat-glow: color-mix(in oklab, var(--ft-warning) 55%, transparent);
   --m-downbeat: var(--ft-danger);
   --m-downbeat-soft: var(--ft-danger-soft);
-  --m-downbeat-glow: var(--ft-danger);
   --m-danger: var(--ft-danger);
 
   display: grid;
@@ -58,6 +56,66 @@
 @container (min-width: 820px) {
   .metro__layout {
     grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+}
+
+/*
+ * Narrow (phone) containers: the playhead is what you look at while playing,
+ * so it moves directly under the transport, above the meter controls.
+ *
+ * `display: contents` dissolves the two column wrappers so their panels can be
+ * ordered individually; the two-column desktop layout above is untouched.
+ * This is a visual reorder only — the reading and tab order stay as authored
+ * (the desktop order), which is still a logical order.
+ */
+@container (max-width: 819.9px) {
+  .metro__controls,
+  .metro__visual {
+    display: contents;
+  }
+
+  .metro__panel--tempo {
+    order: 1;
+  }
+
+  .metro__transport {
+    order: 2;
+  }
+
+  .metro__leds {
+    order: 3;
+  }
+
+  .metro__grid-wrap {
+    order: 4;
+  }
+
+  .metro__panel--signature {
+    order: 5;
+  }
+
+  .metro__panel--subdivision {
+    order: 6;
+  }
+
+  .metro__panel--accent {
+    order: 7;
+  }
+
+  .metro__panel--sound {
+    order: 8;
+  }
+
+  .metro__panel--awake {
+    order: 9;
+  }
+
+  .metro__practice {
+    order: 10;
+  }
+
+  .metro__shortcuts {
+    order: 11;
   }
 }
 
@@ -202,6 +260,7 @@
 }
 
 .metro__play {
+  position: relative;
   flex: 0 0 auto;
   width: 68px;
   height: 68px;
@@ -211,19 +270,38 @@
   font-size: var(--ft-text-xl);
 }
 
-.metro__play.is-running {
+/*
+ * Playing indicator: a ring that expands and fades.
+ *
+ * It animates `transform` and `opacity` only. The previous version animated
+ * `box-shadow`, which repaints the button on every frame — at 60–120 fps that
+ * was the single most expensive thing on the page (and pure battery drain on
+ * a phone). A transform/opacity animation is handed to the compositor.
+ */
+.metro__play.is-running::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 2px solid var(--ft-brand);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
   animation: metro-pulse 1.4s ease-out infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes metro-pulse {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in oklab, var(--ft-brand) 45%, transparent);
+    transform: scale(1);
+    opacity: 0.5;
   }
   70% {
-    box-shadow: 0 0 0 16px transparent;
+    transform: scale(1.35);
+    opacity: 0;
   }
   100% {
-    box-shadow: 0 0 0 0 transparent;
+    transform: scale(1.35);
+    opacity: 0;
   }
 }
 
@@ -320,6 +398,10 @@
   color: var(--m-accent);
 }
 
+.metro__awake-hint {
+  margin: 0;
+}
+
 .metro__inline {
   flex: 0 0 130px;
   min-width: 0;
@@ -340,15 +422,17 @@
   padding: var(--ft-space-3);
 }
 
+/*
+ * Playhead styling below is deliberately instant and blur-free: a blurred
+ * `box-shadow` is re-rasterised every step, and a 60–80 ms transition keeps
+ * the renderer busy between steps. A solid ring snaps with the click and
+ * costs a fraction of the paint.
+ */
 .metro__led {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: var(--m-surface-strong);
-  transition:
-    background 60ms linear,
-    box-shadow 60ms linear,
-    transform 60ms linear;
 }
 
 .metro__led.is-accent {
@@ -362,13 +446,13 @@
 
 .metro__led.is-active {
   background: var(--m-beat);
-  transform: scale(1.5);
-  box-shadow: 0 0 14px var(--m-beat-glow);
+  transform: scale(1.45);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--m-beat) 30%, transparent);
 }
 
 .metro__led.is-downbeat.is-active {
   background: var(--m-downbeat);
-  box-shadow: 0 0 14px var(--m-downbeat-glow);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--m-downbeat) 25%, transparent);
 }
 
 /* ============================================================
@@ -397,9 +481,6 @@
   padding: 6px;
   border-radius: var(--ft-radius-md);
   border: 1px solid transparent;
-  transition:
-    background 80ms linear,
-    border-color 80ms linear;
 }
 
 .metro__beat-col.is-active {
@@ -421,11 +502,8 @@
   background: var(--m-bg-soft);
   color: var(--m-text);
   cursor: pointer;
-  transition:
-    background 70ms linear,
-    box-shadow 70ms linear,
-    transform 70ms linear,
-    opacity 70ms linear;
+  /* Hover only: the playhead must not animate (see the note below). */
+  transition: background 70ms linear;
 }
 
 .metro__cell:hover {
@@ -464,23 +542,22 @@
   opacity: 0.25;
 }
 
+/*
+ * The playhead itself: a solid ring, no blur and no transition. Blurred
+ * shadows have to be rasterised again for every step, and the old scale +
+ * 70 ms transitions kept the renderer at ~60 fps for the whole session.
+ */
 .metro__cell.is-playing {
-  transform: scale(1.04);
-  box-shadow:
-    0 0 0 3px var(--m-beat),
-    0 0 22px var(--m-beat-glow);
+  box-shadow: 0 0 0 3px var(--m-beat);
   z-index: 1;
 }
 
 .metro__cell.is-downbeat.is-playing {
-  box-shadow:
-    0 0 0 3px var(--m-downbeat),
-    0 0 22px var(--m-downbeat-glow);
+  box-shadow: 0 0 0 3px var(--m-downbeat);
 }
 
 /* Muted steps still show the playhead passing, just dimmer. */
 .metro__cell.is-off.is-playing {
-  transform: scale(1.02);
   box-shadow: 0 0 0 2px var(--m-border-strong);
 }
 
