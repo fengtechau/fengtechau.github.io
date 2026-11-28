@@ -182,12 +182,14 @@ describe('MetronomeService', () => {
 class FakeAudio {
   currentTime = 0;
   outputLatencySec = 0;
+  state: 'running' | 'suspended' | 'interrupted' | 'closed' = 'running';
   clickTimes: number[] = [];
   ensureRunning = vi.fn<() => Promise<boolean>>(async () => true);
   setVolume = vi.fn();
   suspend = vi.fn();
   setBackgroundPlayback = vi.fn();
   cancelPending = vi.fn();
+  cancelPendingAfter = vi.fn();
   close = vi.fn(async () => undefined);
   playClick = vi.fn((time: number) => {
     this.clickTimes.push(time);
@@ -344,25 +346,105 @@ describe('MetronomeService transport', () => {
     expect(setIntervalMock).not.toHaveBeenCalled();
   });
 
-  it('re-anchors the timeline after a stall instead of bursting missed clicks', async () => {
+  it('re-anchors a stalled timeline on the same grid, keeping the bar position', async () => {
     audio.currentTime = 5;
     await service.start();
     tick?.();
     const beforeJump = audio.clickTimes.length;
+    const cancels = audio.cancelPendingAfter.mock.calls.length;
 
-    // Ten seconds of main-thread stall: the clock is far ahead of the queue.
-    audio.currentTime = 15;
+    // Three seconds of main-thread stall: 24 sixteenths at 120 BPM.
+    audio.currentTime = 8;
     tick?.();
     expect(audio.clickTimes.length).toBe(beforeJump);
-    expect(audio.cancelPending).toHaveBeenCalled();
-    expect(service.getState().currentBeatIndex).toBe(0);
+    expect(audio.cancelPendingAfter.mock.calls.length).toBeGreaterThan(cancels);
 
-    // The next tick schedules from the new anchor, not from the stale grid.
+    // The next tick resumes on the same grid instead of bursting the missed
+    // steps — and instead of starting a fresh bar.
     tick?.();
     const resumed = audio.clickTimes.slice(beforeJump);
     expect(resumed.length).toBeGreaterThan(0);
-    expect(resumed[0]).toBeCloseTo(15.1, 6);
-    expect(resumed.every((time) => time >= 15)).toBe(true);
+    expect(resumed[0]).toBeCloseTo(8.1, 6);
+    expect((resumed[0] - audio.clickTimes[0]) / 0.125).toBeCloseTo(24, 6);
+    expect(resumed.every((time) => time >= 8)).toBe(true);
+
+    // Every step was accounted for: 24 steps after the first click is beat 3
+    // (index 2), so the accents keep their place in the bar.
+    audio.currentTime = 8.2;
+    tick?.();
+    expect(service.getState().currentBeatIndex).toBe(2);
+    expect(service.getState().currentLevelIndex).toBe(0);
+  });
+
+  it('queues one and a half seconds of clicks even at a slow tempo', async () => {
+    service.setBpm(60);
+    service.setSubdivision('quarter'); // 1 s steps
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+
+    // The queue reaches the 1.5 s cap (5.1 and 6.1), not the old 0.8 s one.
+    expect(audio.clickTimes).toHaveLength(2);
+    expect(audio.clickTimes[0]).toBeCloseTo(5.1, 6);
+    expect(audio.clickTimes[1]).toBeCloseTo(6.1, 6);
+  });
+
+  it('re-times the queue on the next click when the tempo changes while playing', async () => {
+    enableEveryStep();
+    audio.currentTime = 5;
+    await service.start();
+    tick?.(); // queues 5.100, 5.225, 5.350, 5.475
+    audio.currentTime = 5.3;
+    tick?.(); // hears 5.100 and 5.225
+    const before = audio.clickTimes.length;
+    const cancels = audio.cancelPendingAfter.mock.calls.length;
+
+    service.setBpm(60); // 0.25 s steps
+
+    // Queued clicks of the old step are dropped; playing clips are not touched.
+    expect(audio.cancelPendingAfter.mock.calls.length).toBe(cancels + 1);
+    expect(audio.cancelPendingAfter).toHaveBeenLastCalledWith(expect.any(Number), 5.3);
+
+    tick?.();
+    const resumed = audio.clickTimes.slice(before);
+    // One *new* step after the last heard click (5.225), not the stale 5.350.
+    expect(resumed[0]).toBeCloseTo(5.475, 6);
+
+    // The pattern carries on from the step after the heard one (1 -> 2).
+    audio.currentTime = 5.5;
+    tick?.();
+    expect(service.getState().currentLevelIndex).toBe(2);
+  });
+
+  it('skips whole steps when a much faster tempo puts the next step in the past', async () => {
+    enableEveryStep();
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+    audio.currentTime = 5.3;
+    tick?.(); // hears 5.100 and 5.225
+    const before = audio.clickTimes.length;
+
+    service.setBpm(300); // 0.05 s steps at 16ths
+    tick?.();
+
+    const resumed = audio.clickTimes.slice(before);
+    // 5.225 + 0.05 lands in the past, so the grid moves on in whole steps.
+    expect(resumed[0]).toBeCloseTo(5.325, 6);
+    expect((resumed[0] - 5.225) / 0.05).toBeCloseTo(2, 6);
+  });
+
+  it('leaves the queue alone when the tempo does not change or is stopped', async () => {
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+    const cancels = audio.cancelPendingAfter.mock.calls.length;
+
+    service.setBpm(120); // same value
+    service.stop();
+    service.setBpm(90); // stopped: applied on the next start
+
+    expect(audio.cancelPendingAfter.mock.calls.length).toBe(cancels);
   });
 
   it('waits for the output latency before lighting a step up', async () => {
@@ -392,18 +474,23 @@ describe('MetronomeService transport', () => {
     expect(clearIntervalMock).toHaveBeenCalled();
   });
 
-  it('re-anchors when the context comes back from an interruption', async () => {
+  it('keeps the bar position when the context comes back from an interruption', async () => {
     audio.currentTime = 5;
     await service.start();
     tick?.();
     audio.currentTime = 5.5;
     tick?.();
+    const beatBefore = service.getState().currentBeatIndex;
+    const levelBefore = service.getState().currentLevelIndex;
+    const cancels = audio.cancelPendingAfter.mock.calls.length;
 
     audio.emitState('running');
 
-    expect(service.getState().currentBeatIndex).toBe(0);
-    expect(service.getState().currentLevelIndex).toBe(0);
-    expect(audio.cancelPending).toHaveBeenCalled();
+    // The schedule is rebuilt (queued clips may have been dropped) but the
+    // playhead stays on the step the listener is on, not at the downbeat.
+    expect(audio.cancelPendingAfter.mock.calls.length).toBeGreaterThan(cancels);
+    expect(service.getState().currentBeatIndex).toBe(beatBefore);
+    expect(service.getState().currentLevelIndex).toBe(levelBefore);
   });
 
   it('stops and releases the transport cleanly', async () => {
@@ -441,7 +528,7 @@ describe('MetronomeService transport', () => {
     expect(audio.setBackgroundPlayback).toHaveBeenLastCalledWith(false);
   });
 
-  it('queues clicks far ahead while hidden and rebuilds on return', async () => {
+  it('queues clicks far ahead while hidden and leaves a healthy timeline alone on return', async () => {
     enableEveryStep();
     audio.currentTime = 5;
     await service.start();
@@ -455,19 +542,60 @@ describe('MetronomeService transport', () => {
     expect(audio.clickTimes.at(-1)).toBeGreaterThan(5 + 4);
     expect(clearTimeoutMock).toHaveBeenCalled();
 
-    // Back to the foreground: the timeline is rebuilt from one clock again.
+    // Back to the foreground with the audio clock intact: the queue is still
+    // valid, so nothing is cancelled, resumed or rebuilt.
+    const ensures = audio.ensureRunning.mock.calls.length;
+    const cancels = audio.cancelPending.mock.calls.length;
+    const timeouts = setTimeoutMock.mock.calls.length;
+    visibilityState = 'visible';
+    visibilityHandler?.();
+
+    expect(audio.ensureRunning.mock.calls.length).toBe(ensures);
+    expect(audio.cancelPending.mock.calls.length).toBe(cancels);
+    expect(setTimeoutMock.mock.calls.length).toBeGreaterThan(timeouts);
+    expect(service.getState().currentBeatIndex).toBe(0);
+  });
+
+  it('carries the grid on where the hidden queue ended', async () => {
+    enableEveryStep();
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+    visibilityState = 'hidden';
+    visibilityHandler?.();
+    visibilityState = 'visible';
+    visibilityHandler?.();
+
+    // The hidden queue stopped at 12.975 s; the scheduler continues on the
+    // same 125 ms grid instead of restarting a bar.
+    audio.currentTime = 13;
+    tick?.();
+    const added = audio.clickTimes.filter((time) => time > 13);
+    expect(added[0]).toBeCloseTo(13.1, 6);
+    expect(added[1] - added[0]).toBeCloseTo(0.125, 6);
+  });
+
+  it('rebuilds the timeline on return when the audio clock stopped with the page', async () => {
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+    visibilityState = 'hidden';
+    visibilityHandler?.();
+
+    // The browser suspended the context while the page was away: resuming and
+    // re-anchoring is the only way back.
+    audio.state = 'suspended';
+    const ensures = audio.ensureRunning.mock.calls.length;
+    const cancels = audio.cancelPendingAfter.mock.calls.length;
     visibilityState = 'visible';
     visibilityHandler?.();
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(service.getState().currentBeatIndex).toBe(0);
-    // Stale clicks from the long hidden schedule must be cancelled, or they
-    // would overlap the rebuilt timeline.
-    expect(audio.cancelPending.mock.calls.length).toBeGreaterThan(1);
-    tick?.();
-    expect(audio.clickTimes.at(-1)).toBeLessThan(audio.currentTime + 1);
+    expect(audio.ensureRunning.mock.calls.length).toBeGreaterThan(ensures);
+    expect(audio.cancelPendingAfter.mock.calls.length).toBeGreaterThan(cancels);
+    expect(service.getState().isRunning).toBe(true);
   });
 
   it('emits a new pattern reference when a cell is toggled', () => {

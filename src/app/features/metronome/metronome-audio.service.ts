@@ -90,6 +90,8 @@ export function safeLatencySec(value: number | null | undefined): number {
 /** A clip currently scheduled on the Web Audio clock. */
 interface PendingClip {
   generation: number;
+  /** Audio-clock time the clip starts at. */
+  time: number;
   sources: AudioScheduledSourceNode[];
   gainNode: GainNode;
   osc?: OscillatorNode;
@@ -212,6 +214,7 @@ export class MetronomeAudioService {
     const spec = SOUND_PROFILES[sound][kind];
     const clip: PendingClip = {
       generation,
+      time,
       sources: [],
       gainNode: ctx.createGain(),
     };
@@ -295,6 +298,24 @@ export class MetronomeAudioService {
   cancelPending(generation: number): void {
     for (const clip of [...this.pending]) {
       if (clip.generation !== generation) {
+        this.disposeClip(clip);
+        this.pending.delete(clip);
+      }
+    }
+  }
+
+  /**
+   * Silences clips of older generations that have **not started yet**, leaving
+   * the one already sounding alone.
+   *
+   * This is what a tempo change needs: the queued clicks belong to the old
+   * step length and must go, but the click the listener can already hear has
+   * to play out, or dragging the tempo slider turns the click into a stutter
+   * of cut-off blips.
+   */
+  cancelPendingAfter(generation: number, fromTime: number): void {
+    for (const clip of [...this.pending]) {
+      if (clip.generation !== generation && clip.time > fromTime) {
         this.disposeClip(clip);
         this.pending.delete(clip);
       }

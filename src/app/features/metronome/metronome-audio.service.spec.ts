@@ -298,4 +298,19 @@ describe('MetronomeAudioService', () => {
     service.cancelPending(8);
     expect(ctx.gains[1].disconnect).toHaveBeenCalled();
   });
+
+  it('drops only the queued clips when the grid is re-timed', async () => {
+    await service.ensureRunning();
+    const ctx = FakeAudioContext.instances[0];
+    ctx.currentTime = 1;
+
+    service.playClick(1.0, 'classic', 'main', 3); // already sounding
+    service.playClick(1.5, 'classic', 'main', 3); // still queued
+    const [sounding, queued] = ctx.gains.slice(1);
+
+    service.cancelPendingAfter(4, 1.2);
+
+    expect(sounding.disconnect).not.toHaveBeenCalled();
+    expect(queued.disconnect).toHaveBeenCalled();
+  });
 });

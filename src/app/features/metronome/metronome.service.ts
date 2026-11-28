@@ -46,20 +46,59 @@ const VISUAL_FALLBACK_MS = 40;
  * How far ahead to schedule while the page is hidden (screen locked).
  *
  * Background tabs get their timers throttled to roughly one wake-up per
- * second, so the normal 0.15–0.8 s lookahead would run dry and the click
- * would stutter. Queueing eight seconds of clicks on the way out survives
- * that, and playback keeps going with the display off.
+ * second, so the normal lookahead would run dry and the click would stutter.
+ * Queueing eight seconds of clicks on the way out survives that, and playback
+ * keeps going with the display off.
  */
 const BACKGROUND_LOOKAHEAD_SEC = 8;
 
-/** Lookahead ceiling while visible, so tempo changes stay responsive (s). */
-const MAX_LOOKAHEAD_SEC = 0.8;
+/**
+ * How many steps to keep queued while the page is visible.
+ *
+ * The queue is the only protection against a busy main thread: clicks that
+ * were already handed to the audio thread play on time even if a tick is
+ * late. Four steps is one beat of sixteenths and a whole bar of quarters, so
+ * ordinary jank costs nothing instead of a hole in the click.
+ */
+const LOOKAHEAD_STEPS = 4;
 
-/** Delay before the first click after a (re)start, in seconds. */
+/** Absolute floor for the visible queue, so very fast steps still get slack (s). */
+const MIN_LOOKAHEAD_SEC = 0.15;
+
+/** Ceiling for the visible queue, so a tempo change is heard soon after (s). */
+const MAX_LOOKAHEAD_SEC = 1.5;
+
+/** Earliest a re-anchored click may be scheduled after "now" (s). */
+const REANCHOR_LEAD_SEC = 0.05;
+
+/**
+ * Earliest a tempo-re-timed click may be scheduled after "now" (s).
+ *
+ * Much smaller than `REANCHOR_LEAD_SEC` because the queue is rebuilt and
+ * scheduled in the same task: a click that is already less than a tick away
+ * must still play there, or a tempo increase would skip a step.
+ */
+const RETIME_LEAD_SEC = 0.005;
+
+/**
+ * Smoothing applied to the measured output latency on every tick.
+ *
+ * `outputLatency` jumps by tens of milliseconds when the output route changes
+ * (headphones, Bluetooth, another device); following it raw makes the
+ * highlight wobble around a click that never moved.
+ */
+const LATENCY_SMOOTHING = 0.12;
+
+/** Delay before the first click after a start, in seconds. */
 const START_DELAY_SEC = 0.1;
 
-/** A tick this far behind the clock means the loop stalled. */
-const LATE_TOLERANCE_SEC = 0.15;
+/**
+ * A next step this far in the past can no longer be scheduled cleanly.
+ *
+ * Scheduling it anyway would make Web Audio play it immediately, i.e. a late
+ * click or a flam with the next one, so the timeline is re-anchored instead.
+ */
+const LATE_TOLERANCE_SEC = 0.02;
 
 /** Hard cap on the scheduling loop — a degenerate step must never spin. */
 const MAX_STEPS_PER_TICK = 512;
@@ -75,15 +114,19 @@ const CLOCK_STALL_MS = 1500;
  * stopwatch, wake lock and persistence.
  *
  * Timing is driven entirely by the Web Audio clock (`AudioContext.currentTime`):
- * - a lightweight interval keeps notes scheduled `lookahead` seconds ahead,
- *   which the browser guarantees sample-accurate playback of;
- * - the playhead is rendered from an animation-frame loop that compares the
- *   *audible* clock (`currentTime - outputLatency`) against the scheduled
- *   step times, so the highlight is painted when the click is heard, and it
- *   is re-derived from the clock every frame instead of accumulating;
- * - if the tab was throttled in the background, or the audio context was
- *   interrupted (iOS), the timeline is re-anchored and the visual queue is
- *   dropped, so the next click and the next highlight always agree.
+ * - a lightweight interval keeps a few steps queued (up to 1.5 s) on the Web
+ *   Audio clock, which the browser guarantees sample-accurate playback of;
+ *   a tempo edit re-times that queue from the last click already on its way to
+ *   the speakers, so the new speed lands on the next click without moving the
+ *   bar;
+ * - the playhead is painted by one timer per step against the *audible* clock
+ *   (`currentTime - outputLatency`), so the highlight lands with the click,
+ *   and the latency reading is smoothed so a route change cannot make it
+ *   wobble;
+ * - a stall, a throttled period or an interrupted context (iOS) re-anchors
+ *   the schedule *in place*: whole steps are skipped and the next click lands
+ *   on the same grid, so the bar position survives the hiccup. Only a
+ *   user-driven change (meter, subdivision, loaded pattern) restarts the bar.
  *
  * The transport also keeps the audio context honest: it never reports itself
  * as running when the context cannot be resumed, which is what used to leave
@@ -109,6 +152,18 @@ export class MetronomeService {
   private levelIndex = 0;
   private generation = 0;
   private visualQueue: VisualEvent[] = [];
+  /** Smoothed latency between a scheduled click and the moment it is heard (s). */
+  private visualLatencySec = 0;
+  /**
+   * The last step the listener actually heard.
+   *
+   * A tempo edit re-times the queue from here, so the new speed starts one
+   * *new* step after the last click rather than after the last one that was
+   * merely queued. Kept undefined whenever the schedule skipped steps (a
+   * stall, a huge tempo jump): the position has moved on and the anchor would
+   * be stale.
+   */
+  private lastHeard: VisualEvent | undefined;
 
   // Transport lifecycle
   private starting = false;
@@ -211,6 +266,7 @@ export class MetronomeService {
     this.generation++;
     this.audio.cancelPending(this.generation);
     this.visualQueue.length = 0;
+    this.lastHeard = undefined;
 
     if (wasRunning) {
       this.patchState({
@@ -241,8 +297,15 @@ export class MetronomeService {
   // ============================================================
 
   setBpm(bpm: number): void {
-    this.patchState({ bpm: clampBpm(bpm) });
+    const next = clampBpm(bpm);
+    if (next === this.getState().bpm) {
+      return;
+    }
+    this.patchState({ bpm: next });
     this.persistSettings();
+    if (this.getState().isRunning) {
+      this.retimeTransport();
+    }
   }
 
   setTimeSignature(signature: TimeSignature): void {
@@ -270,7 +333,7 @@ export class MetronomeService {
     this.persistSettings();
 
     if (this.getState().isRunning) {
-      this.resyncTransport();
+      this.reanchorTransport(true);
     }
   }
 
@@ -288,7 +351,7 @@ export class MetronomeService {
     this.persistSettings();
 
     if (state.isRunning) {
-      this.resyncTransport();
+      this.reanchorTransport(true);
     }
   }
 
@@ -414,7 +477,7 @@ export class MetronomeService {
     this.persistSettings();
 
     if (wasRunning) {
-      this.resyncTransport();
+      this.reanchorTransport(true);
     }
   }
 
@@ -486,9 +549,13 @@ export class MetronomeService {
     this.generation++;
     this.audio.cancelPending(this.generation);
     this.visualQueue.length = 0;
+    this.lastHeard = undefined;
     this.nextNoteTime = this.audio.currentTime + START_DELAY_SEC;
     this.beatIndex = 0;
     this.levelIndex = 0;
+    // Start from the current device reading, so the very first flash is in
+    // sync; later changes are smoothed by `sampleVisualLatency`.
+    this.visualLatencySec = this.audio.outputLatencySec;
 
     this.patchState({
       isRunning: true,
@@ -527,28 +594,34 @@ export class MetronomeService {
       return;
     }
 
+    this.sampleVisualLatency();
+
     // Safety net for throttled timers: the per-step visual timer usually
     // paints first, but a 25 ms re-check keeps the playhead moving even if
     // that timer is delayed or dropped. Nothing to paint while hidden.
     if (!hidden) {
-      this.flushVisuals(now - this.audio.outputLatencySec);
+      this.flushVisuals(now - this.visualLatencySec);
     }
     this.watchClock(now);
 
     // Drift guard: after background throttling, a long main-thread stall or
-    // an interrupted audio context, rebuild the timeline from "now" instead
-    // of bursting every missed click at once.
+    // an interrupted audio context, put the schedule back on the grid. The
+    // bar position is preserved (whole steps are skipped), so this is a gap
+    // in the click — never a restart or a burst of late clicks.
     if (this.nextNoteTime < now - LATE_TOLERANCE_SEC) {
-      this.resyncTransport();
+      this.reanchorTransport();
       return;
     }
 
     // While the page is hidden (screen locked) the timers are throttled, so
-    // queue clicks far ahead; while visible keep the lookahead short so a
-    // tempo change is heard almost immediately.
+    // queue clicks far ahead; while visible keep a few steps of cushion, and
+    // cap it so a tempo change is heard soon after it is made.
     const horizon = hidden
       ? BACKGROUND_LOOKAHEAD_SEC
-      : Math.min(MAX_LOOKAHEAD_SEC, Math.max(0.15, stepSec * 2.5));
+      : Math.min(
+          MAX_LOOKAHEAD_SEC,
+          Math.max(MIN_LOOKAHEAD_SEC, stepSec * LOOKAHEAD_STEPS),
+        );
     let scheduled = 0;
     while (this.nextNoteTime < now + horizon && scheduled < MAX_STEPS_PER_TICK) {
       this.scheduleStep(this.nextNoteTime);
@@ -603,6 +676,7 @@ export class MetronomeService {
     }
     const last = this.visualQueue[index];
     this.visualQueue.splice(0, index + 1);
+    this.lastHeard = last;
 
     const st = this.getState();
     if (
@@ -631,22 +705,142 @@ export class MetronomeService {
   }
 
   /**
-   * Rebuilds the transport from "now": cancels audio that was scheduled on
-   * the old timeline, drops the visual queue and restarts the bar. Used for
-   * settings changes, stalls, visibility changes and audio recovery, so the
-   * clicks and the highlight always share one timeline.
+   * Puts the schedule back on the grid after a stall, a throttled period or
+   * an audio interruption.
+   *
+   * The transport keeps its *phase*: steps that passed while the loop was
+   * away are skipped in whole steps, so the next click lands on the grid the
+   * listener was already counting and the bar position (and therefore the
+   * accents) does not move. The only exceptions are a user-driven change
+   * (`restartBar`) and a clock that visibly restarted (context rebuilt), both
+   * of which legitimately begin a new bar.
    */
-  private resyncTransport(): void {
+  private reanchorTransport(restartBar = false): void {
+    const st = this.getState();
+    const stepSec = stepDurationSec(st.bpm, st.denominator, st.levelsPerBeat);
+    const now = this.audio.currentTime;
+    const validStep = Number.isFinite(stepSec) && stepSec > 0;
+
     this.generation++;
-    this.audio.cancelPending(this.generation);
+    // The click that is already sounding plays out; only queued ones go.
+    this.audio.cancelPendingAfter(this.generation, now);
     this.visualQueue.length = 0;
-    this.nextNoteTime = this.audio.currentTime + START_DELAY_SEC;
-    this.beatIndex = 0;
-    this.levelIndex = 0;
-    this.clockValue = this.audio.currentTime;
+
+    // A fresh AudioContext starts its clock at zero, so an anchor far ahead
+    // of "now" (or not a number) can only mean the old clock is gone.
+    const anchorGone =
+      !Number.isFinite(this.nextNoteTime) ||
+      !validStep ||
+      this.nextNoteTime > now + Math.max(MAX_LOOKAHEAD_SEC, stepSec * 2);
+
+    if (restartBar || anchorGone) {
+      this.nextNoteTime = now + START_DELAY_SEC;
+      this.beatIndex = 0;
+      this.levelIndex = 0;
+      this.lastHeard = undefined;
+      this.patchState({ currentBeatIndex: 0, currentLevelIndex: 0 });
+    } else if (this.nextNoteTime < now + REANCHOR_LEAD_SEC) {
+      const ahead = Math.ceil((now + REANCHOR_LEAD_SEC - this.nextNoteTime) / stepSec);
+      this.nextNoteTime += ahead * stepSec;
+      this.advanceSteps(ahead, st.beatsPerBar, st.levelsPerBeat);
+      // The position moved past the last heard step, so it can no longer
+      // anchor a tempo edit.
+      this.lastHeard = undefined;
+    }
+
+    this.clockValue = now;
     this.clockWall = performance.now();
-    this.patchState({ currentBeatIndex: 0, currentLevelIndex: 0 });
     this.armVisualTimer();
+  }
+
+  /**
+   * Re-times the queue when the tempo is edited during playback.
+   *
+   * Clicks already queued belong to the old step length, so they are dropped
+   * (the one sounding plays out) and the next step is placed one *new* step
+   * after the last click the listener heard. The new tempo is therefore
+   * audible on the very next click, and the bar keeps its place.
+   */
+  private retimeTransport(): void {
+    const st = this.getState();
+    const stepSec = stepDurationSec(st.bpm, st.denominator, st.levelsPerBeat);
+    if (!Number.isFinite(stepSec) || stepSec <= 0) {
+      return;
+    }
+
+    const now = this.audio.currentTime;
+    // Anchor on the last step that has started by now — including one that is
+    // in flight to the speakers but not painted yet. Anchoring on the painted
+    // step instead would place the next click a fragment of a step too early.
+    const due = lastDueStep(this.visualQueue, now);
+    const anchor = due >= 0 ? this.visualQueue[due] : this.lastHeard;
+    if (!anchor) {
+      // Nothing has been heard or scheduled yet: there is no phase to keep,
+      // and the first steps are only a fraction of a beat away.
+      return;
+    }
+
+    const next = advanceStep(
+      anchor.beatIndex,
+      anchor.levelIndex,
+      st.beatsPerBar,
+      st.levelsPerBeat,
+    );
+    let at = anchor.time + stepSec;
+
+    this.generation++;
+    this.audio.cancelPendingAfter(this.generation, now);
+    this.visualQueue.length = 0;
+    this.lastHeard = anchor;
+
+    this.beatIndex = next.beatIndex;
+    this.levelIndex = next.levelIndex;
+
+    // A large tempo jump can put "one step after the heard click" in the past;
+    // skip whole steps so the pattern position stays aligned.
+    if (at < now + RETIME_LEAD_SEC) {
+      const ahead = Math.ceil((now + RETIME_LEAD_SEC - at) / stepSec);
+      at += ahead * stepSec;
+      this.advanceSteps(ahead, st.beatsPerBar, st.levelsPerBeat);
+      this.lastHeard = undefined;
+    }
+
+    this.nextNoteTime = at;
+    // Fill the queue right away: waiting for the next tick would push a click
+    // that is only a few milliseconds away into the past.
+    this.tick();
+    this.armVisualTimer();
+  }
+
+  /** Moves the schedule position forward by whole steps, wrapping at the bar. */
+  private advanceSteps(
+    count: number,
+    beatsPerBar: number,
+    levelsPerBeat: number,
+  ): void {
+    const stepsPerBar = beatsPerBar * levelsPerBeat;
+    if (
+      !Number.isInteger(count) ||
+      count <= 0 ||
+      !Number.isFinite(stepsPerBar) ||
+      stepsPerBar <= 0
+    ) {
+      return;
+    }
+    const flat =
+      (this.beatIndex * levelsPerBeat + this.levelIndex + count) % stepsPerBar;
+    this.beatIndex = Math.floor(flat / levelsPerBeat);
+    this.levelIndex = flat % levelsPerBeat;
+  }
+
+  /**
+   * Follows the device output latency with a slow filter, so a route change
+   * glides instead of teleporting the playhead away from the click.
+   */
+  private sampleVisualLatency(): void {
+    const raw = this.audio.outputLatencySec;
+    const target = Number.isFinite(raw) ? raw : 0;
+    this.visualLatencySec += (target - this.visualLatencySec) * LATENCY_SMOOTHING;
   }
 
   // ------------------------------------------------------------
@@ -672,7 +866,7 @@ export class MetronomeService {
     if (document.visibilityState === 'hidden') {
       return;
     }
-    const heardNow = this.audio.currentTime - this.audio.outputLatencySec;
+    const heardNow = this.audio.currentTime - this.visualLatencySec;
     const next = this.visualQueue[0];
     const delayMs = next ? (next.time - heardNow) * 1000 : VISUAL_FALLBACK_MS;
     this.visualTimer = window.setTimeout(
@@ -686,7 +880,7 @@ export class MetronomeService {
     if (!this.getState().isRunning) {
       return;
     }
-    this.flushVisuals(this.audio.currentTime - this.audio.outputLatencySec);
+    this.flushVisuals(this.audio.currentTime - this.visualLatencySec);
     this.armVisualTimer();
   };
 
@@ -737,7 +931,7 @@ export class MetronomeService {
         return;
       }
       if (ready) {
-        this.resyncTransport();
+        this.reanchorTransport();
       } else {
         this.stop();
       }
@@ -759,8 +953,9 @@ export class MetronomeService {
     }
     if (state === 'running') {
       // Back from an interruption (phone call, screen lock, route change):
-      // the audio clock and the playhead may have drifted apart.
-      this.resyncTransport();
+      // queued clips may have been dropped by the browser, so rebuild the
+      // schedule — on the same grid, so the bar does not restart.
+      this.reanchorTransport();
       return;
     }
     // suspended / interrupted while playing — try to get audio back.
@@ -784,9 +979,17 @@ export class MetronomeService {
     if (this.getState().keepAwake) {
       void this.requestWakeLock();
     }
-    // Timers were throttled while hidden; the audio timeline and the visual
-    // playhead cannot be trusted until they are rebuilt from one clock.
-    void this.recoverAudio();
+
+    // Rebuilding the timeline is only justified when the audio clock actually
+    // stopped with the page. A hidden tab that kept playing is still perfectly
+    // in phase, and re-anchoring it would cut a click and restart the bar for
+    // no reason. `tick()` below catches up if the queue ran dry meanwhile.
+    if (this.audio.state !== 'running') {
+      void this.recoverAudio();
+      return;
+    }
+    this.tick();
+    this.armVisualTimer();
   };
 
   private attachVisibilityRecovery(): void {

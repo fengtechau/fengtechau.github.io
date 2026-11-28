@@ -11,11 +11,11 @@ this release. Run the app with `npm start` and open `/metronome`.
 | Highlight vs click (Chromium, 5 min)      | highlight lands at `scheduled time + outputLatency`: p50 +41 ms with 40 ms latency, +59 ms (one frame) after a 1.8 s main-thread stall, **no growth over the run** |
 | iOS-style wedged AudioContext             | `resume()` that never settles → context rebuilt, playing again in ~0.8 s; non-standard `interrupted` state → rebuilt in ~0.2 s; no reload needed |
 | Power (Chromium, 390×844, software raster) | playing main-thread task time **~21 % → ~3 % of a core**; no animation-frame loop (one timer per step), one CSS animation and it animates `transform`/`opacity` only; AudioContext suspended while stopped |
-| Background playback (Chromium, visibility simulated) | `navigator.audioSession.type` `auto` → `playback` while playing → `auto` on stop; hiding the page queues **7.7 s** of clicks and produces **0 repaints**; on return the timeline is re-anchored and stale clicks are cancelled |
+| Background playback (Chromium, visibility simulated) | `navigator.audioSession.type` `auto` → `playback` while playing → `auto` on stop; hiding the page queues **7.7 s** of clicks and produces **0 repaints**; a return with the clock still running touches no scheduled audio, and a return after a real stop re-anchors in place |
 | Rapid start/stop ×10, BPM 20↔300 swings, 6 signature changes while playing | no page errors, state consistent |
 | 40 structural UI checks (shell, grid, modals, keyboard, a11y, mobile overflow) | all passed |
 | 13 theme checks (light/dark unification, persistence, auto mode, post-switch playback) | all passed |
-| `npm run build` / `lint` / `test` / `format:check` | all green (496 unit tests) |
+| `npm run build` / `lint` / `test` / `format:check` | all green (503 unit tests) |
 
 Screenshots are committed under `docs/screenshots/`
 (`01-home-desktop.png` … `10-home-dark.png`).
@@ -48,7 +48,8 @@ Screenshots are committed under `docs/screenshots/`
       the highlight should coincide with the click, not lead it (the page
       compensates for reported output latency).
 - [ ] Block the main thread (open a heavy tab / run a long task) for ~2 s
-      while playing: playback continues, the bar restarts cleanly and the
+      while playing: playback continues, the next click lands on the same
+      grid (the missed time is skipped in whole steps, no flam) and the
       highlight is back in sync — no need to stop and restart.
 
 ## 2. Rapid adjustments (P0)
@@ -60,7 +61,8 @@ Screenshots are committed under `docs/screenshots/`
       sixteenth) repeatedly.
 - [ ] Toggle Start/Stop 10 times in quick succession.
 - [ ] **Expected:** no clicks/pops, no overlapping or ghost notes, no
-      freeze or crash; the bar restarts cleanly on each transport reset.
+      freeze or crash. Dragging the tempo is heard on the very next click and
+      the bar keeps its place; meter and subdivision changes restart the bar.
 
 ## 3. Features
 
@@ -118,13 +120,14 @@ Screenshots are committed under `docs/screenshots/`
 - [ ] **iPhone, screen off:** with "Keep the screen awake" **off**, start the
       metronome and lock the screen. The click must keep going with the display
       dark (this relies on Safari 16.4+ `audioSession`; older iOS stops when the
-      screen locks). Unlock: the bar restarts cleanly and the highlight matches
-      the click.
+      screen locks). Unlock: the click continues on the same grid (whole steps
+      are skipped, the bar does not jump back to beat 1) and the highlight
+      matches the click.
 - [ ] The ring/silent switch does **not** mute the metronome (the page
       declares a `playback` audio session, like a music app).
 - [ ] **iOS interruption:** take a phone call / play other audio while the
-      metronome runs, then come back. Playback resumes in phase (the bar may
-      restart) or shows as stopped — it must never look like it is running
+      metronome runs, then come back. Playback resumes in phase (the bar keeps
+      its position) or shows as stopped — it must never look like it is running
       while silent.
 - [ ] Without the wake lock, background the app for ~30 s and return:
       playback resumes in time (no burst of missed clicks) and the highlight
