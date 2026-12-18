@@ -10,6 +10,9 @@
   <url><loc>https://www.fengtech.com.au/qrcode</loc><priority>0.6</priority></url>
   <url><loc>https://www.fengtech.com.au/image</loc><priority>0.6</priority></url>
   <url><loc>https://www.fengtech.com.au/gst</loc><priority>0.6</priority></url>
+  <url><loc>https://www.fengtech.com.au/timezone</loc><priority>0.7</priority></url>
+  <url><loc>https://www.fengtech.com.au/redact</loc><priority>0.7</priority></url>
+  <url><loc>https://www.fengtech.com.au/diff</loc><priority>0.6</priority></url>
   <url><loc>https://www.fengtech.com.au/json</loc><priority>0.5</priority></url>
   <url><loc>https://www.fengtech.com.au/encode</loc><priority>0.5</priority></url>
   <url><loc>https://www.fengtech.com.au/hash</loc><priority>0.5</priority></url>
