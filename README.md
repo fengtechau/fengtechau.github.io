@@ -1,22 +1,23 @@
 # FengTech — company site & free tools
 
-The FengTech (Sydney) company site plus **twelve free browser tools**, built
+The FengTech (Sydney) company site plus **fifteen free browser tools**, built
 with **Angular 22**. Bilingual: English and Simplified Chinese.
 
 ## Pages
 
-| Route       | Page                                                                |
-| ----------- | ------------------------------------------------------------------- |
-| `/home`     | Landing page: hero, stats, why-us, free-tools bento, call to action |
-| `/services` | Six service lines plus the four-step "how we work"                  |
-| `/about`    | Company story and FAQs                                              |
-| `/contact`  | Email, phone, coverage, enquiry form and what happens next          |
-| `/tools`    | The tools index — searchable, grouped by category                   |
+| Route       | Page                                                              |
+| ----------- | ----------------------------------------------------------------- |
+| `/home`     | Landing page: hero, practical AI, stats, why-us, free-tools bento |
+| `/services` | Six service lines plus the four-step "how we work"                |
+| `/about`    | Company story and FAQs                                            |
+| `/contact`  | Email, phone, coverage, enquiry form and what happens next        |
+| `/tools`    | Tools index — task shortcuts, search, category filters, recents   |
 
 ## Free tools
 
-Every tool runs entirely in the browser. Nothing typed or dropped into one is
-uploaded, and none of them need an account. They are all listed in
+Every tool runs in the browser with no account. All except the IP lookup are
+fully local: nothing typed or dropped into them is uploaded. The IP lookup asks
+a third-party service for the current public address. Tools are all listed in
 `src/app/core/tools/tool-registry.ts`, which drives the navigation, the tools
 index, the command palette and the home-page bento.
 
@@ -33,6 +34,9 @@ index, the command palette and the home-page bento.
 | `/texttools` | Case converter — eight naming formats                             |
 | `/contrast`  | Colour contrast checker — WCAG ratios and a passing alternative   |
 | `/gst`       | GST & ABN calculator — Australian GST maths and number validation |
+| `/timezone`  | Sydney meeting planner — shared working hours across time zones   |
+| `/redact`    | Sensitive text scrubber — remove common details before using AI   |
+| `/diff`      | Text compare — line-by-line differences between two drafts        |
 | `/metronome` | Metronome — sample-accurate practice click                        |
 
 ---
@@ -88,10 +92,10 @@ src/app/
 ├── app.component.*          # App shell: header, tools menu, drawer, footer
 ├── core/
 │   ├── services/            # seo, clipboard, theme, locale, embedded
-│   └── tools/               # tool-registry.ts — the single list of tools
+│   └── tools/               # tool registry + recent-tool history
 ├── features/
 │   ├── home/ services/ about/ contact/
-│   ├── tools-hub/           # /tools index: search + category filter
+│   ├── tools-hub/           # /tools index: shortcuts, search, filters, recents
 │   ├── ip/ subnet/ qrcode/ image/ password/ hash/ encode/ json/
 │   ├── tools/               # case converter
 │   └── metronome/
@@ -112,6 +116,9 @@ src/app/
   Components consume `var(--ft-*)` tokens — never raw hex.
 - **All copy lives in `src/assets/i18n/{en,zh}.json`.** No hardcoded English
   anywhere, including `alt`, `title`, `placeholder` and `aria-label`.
+- **Typography** uses Geist and Geist Mono throughout; Instrument Serif is
+  reserved for short Latin display accents (the English hero headline and tool
+  hub figures). Chinese keeps the sans-serif voice.
 - **Adding a tool** is documented in [docs/TOOL-BUILD-SPEC.md](docs/TOOL-BUILD-SPEC.md).
 
 ### Keying the work
@@ -152,6 +159,9 @@ changes.
 Twitter cards. `src/root/` holds `robots.txt`, `sitemap.xml` and `llms.txt` —
 the last written for AI assistants and answer engines rather than for
 crawlers, so the tools and services are described in plain text.
+The home page explains three concrete practical-AI workflows and their
+guardrails; the hub reads the registry for counts, shortcuts and per-browser
+recent history.
 
 ### Verified without a browser?
 

@@ -1,0 +1,351 @@
+// Layout only — colour, type, radius and elevation come from the global
+// design system in src/styles.scss.
+
+.diff {
+  display: grid;
+  gap: var(--ft-space-4);
+  min-width: 0;
+}
+
+.diff__lead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ft-space-2);
+  margin: 0;
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+  line-height: var(--ft-leading-snug);
+}
+
+.diff__lead fa-icon {
+  flex: 0 0 auto;
+  margin-top: 0.15em;
+  color: var(--ft-accent-strong);
+}
+
+.diff__editor {
+  display: grid;
+  gap: var(--ft-space-4);
+  min-width: 0;
+}
+
+.diff__fields {
+  min-width: 0;
+}
+
+.diff__label-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--ft-space-3);
+  min-width: 0;
+}
+
+.diff__label-row .ft-hint {
+  font-variant-numeric: tabular-nums;
+}
+
+// A fixed-height box with its own scroll: the global textarea grows with its
+// content (`field-sizing: content`), which would let a large paste push the
+// results far off the page.
+.diff__textarea {
+  field-sizing: fixed;
+  height: 15rem;
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.diff__only {
+  transition: color var(--ft-transition);
+}
+
+.diff__only--disabled,
+.diff__only--disabled:hover {
+  color: var(--ft-text-muted);
+  cursor: not-allowed;
+}
+
+.diff__result {
+  display: grid;
+  gap: var(--ft-space-3);
+  min-width: 0;
+}
+
+.diff__result .ft-panel__head {
+  margin-bottom: 0;
+}
+
+.diff__result-head {
+  min-width: 0;
+}
+
+.diff__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ft-space-2);
+}
+
+.diff__stat {
+  gap: 6px;
+  padding: 5px 11px;
+  font-size: var(--ft-text-xs);
+}
+
+.diff__stat strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.diff__stat-mark {
+  font-family: var(--ft-font-mono);
+  font-weight: 700;
+}
+
+.diff__notice {
+  margin: 0;
+}
+
+.diff__notice p {
+  margin: 0;
+}
+
+.diff__alert-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.diff__alert-body p {
+  margin: 0;
+}
+
+.diff__alert-counts {
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.diff__empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--ft-space-2);
+  padding: var(--ft-space-6) var(--ft-space-4);
+  border: 1px dashed var(--ft-border-strong);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-alt);
+  text-align: center;
+}
+
+.diff__empty-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand-text);
+  font-size: var(--ft-text-lg);
+}
+
+.diff__empty-title {
+  margin: 0;
+  color: var(--ft-text);
+  font-size: var(--ft-text-base);
+  font-weight: 650;
+}
+
+.diff__empty-text {
+  margin: 0;
+  max-width: 52ch;
+}
+
+.diff__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-2) var(--ft-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-xs);
+}
+
+.diff__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.diff__legend-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--ft-radius-xs);
+  font-family: var(--ft-font-mono);
+  font-size: var(--ft-text-xs);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.diff__legend-mark--add {
+  background: var(--ft-success-soft);
+  color: var(--ft-success-text);
+}
+
+.diff__legend-mark--remove {
+  background: var(--ft-danger-soft);
+  color: var(--ft-danger-text);
+}
+
+.diff__legend-mark--same {
+  border: 1px solid var(--ft-border-strong);
+  background: var(--ft-surface-sunken);
+}
+
+.diff__view {
+  max-height: min(60vh, 560px);
+  overflow: auto;
+  border: 1px solid var(--ft-border-strong);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface);
+  overscroll-behavior: contain;
+}
+
+.diff__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-family: var(--ft-font-mono);
+  font-size: var(--ft-text-xs);
+  line-height: 1.55;
+}
+
+.diff__table th,
+.diff__table td {
+  padding: 3px 7px;
+  border-bottom: 1px solid var(--ft-border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.diff__th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom-color: var(--ft-border-strong);
+  background: var(--ft-surface-alt);
+  color: var(--ft-text-secondary);
+  font-family: var(--ft-font-sans);
+  font-size: var(--ft-text-2xs);
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+}
+
+.diff__th.diff__num {
+  width: 2.9rem;
+  text-align: right;
+}
+
+.diff__th.diff__marker {
+  width: 1.7rem;
+}
+
+.diff__th.diff__text {
+  white-space: normal;
+}
+
+.diff__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.diff__num {
+  color: var(--ft-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.diff__row--add .diff__num,
+.diff__row--remove .diff__num {
+  color: var(--ft-text-secondary);
+}
+
+.diff__marker {
+  padding-inline: 3px;
+  text-align: center;
+}
+
+.diff__glyph {
+  font-weight: 700;
+}
+
+.diff__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+
+.diff__row--add td {
+  background: var(--ft-success-soft);
+}
+
+.diff__row--add .diff__glyph {
+  color: var(--ft-success-text);
+}
+
+.diff__row--remove td {
+  background: var(--ft-danger-soft);
+}
+
+.diff__row--remove .diff__glyph {
+  color: var(--ft-danger-text);
+}
+
+.diff__empty-line {
+  color: var(--ft-text-muted);
+  font-family: var(--ft-font-sans);
+  font-style: italic;
+}
+
+.diff__newline-note {
+  margin: 0;
+}
+
+@container (max-width: 520px) {
+  .diff__textarea {
+    height: 10rem;
+  }
+
+  .diff__table {
+    font-size: var(--ft-text-2xs);
+  }
+
+  .diff__table th,
+  .diff__table td {
+    padding: 3px 4px;
+  }
+
+  .diff__th.diff__num {
+    width: 2.4rem;
+  }
+
+  .diff__th.diff__marker {
+    width: 1.5rem;
+  }
+
+  .diff__marker {
+    padding-inline: 2px;
+  }
+
+  .diff__empty {
+    padding: var(--ft-space-5) var(--ft-space-3);
+  }
+}

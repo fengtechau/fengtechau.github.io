@@ -104,7 +104,7 @@ export class AppComponent {
   ];
 
   /**
-   * The twelve free tools live behind one dropdown entry, grouped by
+   * The free tools live behind one dropdown entry, grouped by
    * category, so the bar never overruns the header controls.
    */
   readonly toolGroups: ToolGroup[] = TOOL_CATEGORIES.map((category) => ({

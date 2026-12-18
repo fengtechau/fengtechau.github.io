@@ -1,0 +1,314 @@
+<app-tool-shell toolId="diff">
+  <div class="diff">
+    <p class="diff__lead">
+      <fa-icon [icon]="icons.faShieldHalved" aria-hidden="true" />
+      <span>{{ 'DIFF.PRIVACY' | translate }}</span>
+    </p>
+
+    <section
+      class="ft-panel diff__editor"
+      [attr.aria-label]="'DIFF.INPUTS_LABEL' | translate"
+    >
+      <div class="ft-grid-2 diff__fields">
+        <div class="ft-field">
+          <div class="diff__label-row">
+            <label class="ft-label" for="diff-original">{{
+              'DIFF.ORIGINAL' | translate
+            }}</label>
+            <span class="ft-hint">{{
+              'DIFF.LINES_COUNT' | translate: { count: originalLineCount() }
+            }}</span>
+          </div>
+          <textarea
+            id="diff-original"
+            class="ft-textarea diff__textarea"
+            rows="9"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            [placeholder]="'DIFF.ORIGINAL_PLACEHOLDER' | translate"
+            [value]="original()"
+            (input)="onOriginalInput($event)"
+          ></textarea>
+        </div>
+
+        <div class="ft-field">
+          <div class="diff__label-row">
+            <label class="ft-label" for="diff-revised">{{
+              'DIFF.REVISED' | translate
+            }}</label>
+            <span class="ft-hint">{{
+              'DIFF.LINES_COUNT' | translate: { count: revisedLineCount() }
+            }}</span>
+          </div>
+          <textarea
+            id="diff-revised"
+            class="ft-textarea diff__textarea"
+            rows="9"
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+            [placeholder]="'DIFF.REVISED_PLACEHOLDER' | translate"
+            [value]="revised()"
+            (input)="onRevisedInput($event)"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="ft-toolbar">
+        <button
+          type="button"
+          class="ft-btn ft-btn--secondary ft-btn--sm"
+          [disabled]="bothEmpty()"
+          (click)="swap()"
+        >
+          <fa-icon [icon]="icons.faArrowRightArrowLeft" aria-hidden="true" />
+          {{ 'DIFF.SWAP' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ft-btn ft-btn--ghost ft-btn--sm"
+          [disabled]="bothEmpty()"
+          (click)="clear()"
+        >
+          <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
+          {{ 'DIFF.CLEAR' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ft-btn ft-btn--outline ft-btn--sm"
+          (click)="loadExample()"
+        >
+          <fa-icon [icon]="icons.faWandMagicSparkles" aria-hidden="true" />
+          {{ 'DIFF.LOAD_EXAMPLE' | translate }}
+        </button>
+
+        <label
+          class="ft-check ft-toolbar__push diff__only"
+          [class.diff__only--disabled]="!hasLineChanges()"
+          for="diff-changes-only"
+        >
+          <input
+            id="diff-changes-only"
+            type="checkbox"
+            [checked]="changesOnly()"
+            [disabled]="!hasLineChanges()"
+            (change)="onChangesOnlyChange($event)"
+          />
+          {{ 'DIFF.SHOW_CHANGES_ONLY' | translate }}
+        </label>
+      </div>
+    </section>
+
+    <section class="ft-panel diff__result" aria-labelledby="diff-result-title">
+      <div class="ft-panel__head diff__result-head">
+        <h2 class="ft-panel__title" id="diff-result-title">
+          {{ 'DIFF.RESULT_TITLE' | translate }}
+        </h2>
+        <button
+          type="button"
+          class="ft-btn ft-btn--sm"
+          [class.ft-btn--outline]="!copied()"
+          [class.ft-btn--success]="copied()"
+          [disabled]="!canCopy()"
+          [attr.title]="'DIFF.COPY_HINT' | translate"
+          (click)="copy()"
+        >
+          <fa-icon
+            [icon]="copied() ? icons.faCheck : icons.faCopy"
+            aria-hidden="true"
+          />
+          {{ (copied() ? 'DIFF.COPIED' : 'DIFF.COPY') | translate }}
+        </button>
+      </div>
+
+      @if (ready(); as outcome) {
+        @if (bothEmpty()) {
+          <div class="diff__empty">
+            <span class="diff__empty-icon" aria-hidden="true">
+              <fa-icon [icon]="icons.faFileLines" />
+            </span>
+            <p class="diff__empty-title">{{ 'DIFF.EMPTY_TITLE' | translate }}</p>
+            <p class="ft-hint diff__empty-text">
+              {{ 'DIFF.EMPTY_BODY' | translate }}
+            </p>
+          </div>
+        } @else {
+          <div class="diff__summary" role="status" aria-live="polite">
+            <span class="ft-chip ft-chip--success diff__stat">
+              <span class="diff__stat-mark" aria-hidden="true">+</span>
+              {{ 'DIFF.ADDED' | translate }}
+              <strong>{{ outcome.stats.added }}</strong>
+            </span>
+            <span class="ft-chip ft-chip--danger diff__stat">
+              <span class="diff__stat-mark" aria-hidden="true">-</span>
+              {{ 'DIFF.REMOVED' | translate }}
+              <strong>{{ outcome.stats.removed }}</strong>
+            </span>
+            <span class="ft-chip diff__stat">
+              <span class="diff__stat-mark" aria-hidden="true">=</span>
+              {{ 'DIFF.UNCHANGED' | translate }}
+              <strong>{{ outcome.stats.unchanged }}</strong>
+            </span>
+          </div>
+
+          @if (!hasLineChanges()) {
+            @if (outcome.finalNewlineDiffers) {
+              <div class="ft-alert ft-alert--info diff__notice" role="status">
+                <fa-icon
+                  class="ft-alert__icon"
+                  [icon]="icons.faCircleInfo"
+                  aria-hidden="true"
+                />
+                <p>{{ 'DIFF.NEWLINE_ONLY' | translate }}</p>
+              </div>
+            } @else {
+              <div class="ft-alert ft-alert--success diff__notice" role="status">
+                <fa-icon
+                  class="ft-alert__icon"
+                  [icon]="icons.faCircleCheck"
+                  aria-hidden="true"
+                />
+                <p>
+                  <strong>{{ 'DIFF.IDENTICAL_TITLE' | translate }}</strong>
+                  {{ 'DIFF.IDENTICAL_BODY' | translate }}
+                </p>
+              </div>
+            }
+          } @else {
+            <ul
+              class="diff__legend"
+              [attr.aria-label]="'DIFF.LEGEND_LABEL' | translate"
+            >
+              <li class="diff__legend-item">
+                <span
+                  class="diff__legend-mark diff__legend-mark--add"
+                  aria-hidden="true"
+                  >+</span
+                >
+                {{ 'DIFF.ADDED' | translate }}
+              </li>
+              <li class="diff__legend-item">
+                <span
+                  class="diff__legend-mark diff__legend-mark--remove"
+                  aria-hidden="true"
+                  >-</span
+                >
+                {{ 'DIFF.REMOVED' | translate }}
+              </li>
+              <li class="diff__legend-item">
+                <span
+                  class="diff__legend-mark diff__legend-mark--same"
+                  aria-hidden="true"
+                ></span>
+                {{ 'DIFF.UNCHANGED' | translate }}
+              </li>
+            </ul>
+
+            <div
+              class="diff__view"
+              role="region"
+              tabindex="0"
+              [attr.aria-label]="'DIFF.DIFF_REGION_LABEL' | translate"
+            >
+              <table class="diff__table">
+                <caption class="ft-sr-only">
+                  {{
+                    'DIFF.TABLE_CAPTION' | translate
+                  }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" class="diff__num diff__th">
+                      <span aria-hidden="true">{{
+                        'DIFF.COL_ORIGINAL' | translate
+                      }}</span>
+                      <span class="ft-sr-only">{{
+                        'DIFF.COL_ORIGINAL_LABEL' | translate
+                      }}</span>
+                    </th>
+                    <th scope="col" class="diff__num diff__th">
+                      <span aria-hidden="true">{{
+                        'DIFF.COL_REVISED' | translate
+                      }}</span>
+                      <span class="ft-sr-only">{{
+                        'DIFF.COL_REVISED_LABEL' | translate
+                      }}</span>
+                    </th>
+                    <th scope="col" class="diff__marker diff__th">
+                      <span class="ft-sr-only">{{
+                        'DIFF.COL_CHANGE' | translate
+                      }}</span>
+                    </th>
+                    <th scope="col" class="diff__text diff__th">
+                      {{ 'DIFF.COL_TEXT' | translate }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of visibleRows(); track row) {
+                    <tr
+                      class="diff__row"
+                      [class.diff__row--add]="row.kind === 'add'"
+                      [class.diff__row--remove]="row.kind === 'remove'"
+                    >
+                      <td class="diff__num">{{ row.oldLine ?? '' }}</td>
+                      <td class="diff__num">{{ row.newLine ?? '' }}</td>
+                      <td class="diff__marker">
+                        <span class="diff__glyph" aria-hidden="true">{{
+                          row.marker
+                        }}</span>
+                        <span class="ft-sr-only">{{
+                          rowLabelKey(row.kind) | translate
+                        }}</span>
+                      </td>
+                      <td class="diff__text">
+                        @if (row.text === '') {
+                          <span class="diff__empty-line">{{
+                            'DIFF.EMPTY_LINE' | translate
+                          }}</span>
+                        } @else {
+                          {{ row.text }}
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (outcome.finalNewlineDiffers) {
+              <p class="ft-hint diff__newline-note">
+                {{ 'DIFF.NEWLINE_ALSO' | translate }}
+              </p>
+            }
+          }
+        }
+      } @else {
+        <div class="ft-alert ft-alert--warning diff__notice" role="alert">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faTriangleExclamation"
+            aria-hidden="true"
+          />
+          <div class="diff__alert-body">
+            <strong>{{ 'DIFF.TOO_LARGE_TITLE' | translate }}</strong>
+            <p>{{ 'DIFF.TOO_LARGE_BODY' | translate: limits }}</p>
+            <p class="diff__alert-counts">
+              {{
+                'DIFF.TOO_LARGE_COUNTS'
+                  | translate
+                    : {
+                        oldLines: originalLineCount(),
+                        newLines: revisedLineCount(),
+                        oldChars: original().length,
+                        newChars: revised().length,
+                      }
+              }}
+            </p>
+          </div>
+        </div>
+      }
+    </section>
+  </div>
+</app-tool-shell>

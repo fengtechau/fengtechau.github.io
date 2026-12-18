@@ -44,6 +44,8 @@ export class AboutComponent implements AfterViewInit, OnInit {
     { qKey: 'HOME.FAQ3_Q', aKey: 'HOME.FAQ3_A' },
     { qKey: 'HOME.FAQ4_Q', aKey: 'HOME.FAQ4_A' },
     { qKey: 'HOME.FAQ5_Q', aKey: 'HOME.FAQ5_A' },
+    { qKey: 'HOME.FAQ6_Q', aKey: 'HOME.FAQ6_A' },
+    { qKey: 'HOME.FAQ7_Q', aKey: 'HOME.FAQ7_A' },
   ];
 
   ngOnInit(): void {

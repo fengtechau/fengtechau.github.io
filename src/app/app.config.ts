@@ -26,7 +26,7 @@ function browserLanguages(): readonly string[] {
 
 /**
  * Loads the initial language before the app renders, so the first paint
- * never shows raw translation keys (e.g. "HOME.HERO_TITLE").
+ * never shows raw translation keys (e.g. "SHELL.NAV_HOME").
  */
 function initializeTranslations(): () => Promise<void> {
   const translate = inject(TranslateService);

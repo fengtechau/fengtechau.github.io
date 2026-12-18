@@ -12,7 +12,10 @@
         {{ 'HOME.HERO_EYEBROW' | translate }}
       </p>
       <h1 id="hero-title" class="hero__title ft-reveal ft-reveal--2">
-        {{ 'HOME.HERO_TITLE' | translate }}
+        <span class="hero__title-lead">{{ 'HOME.HERO_TITLE_LEAD' | translate }}</span>
+        <span class="hero__title-accent ft-display-accent">{{
+          'HOME.HERO_TITLE_ACCENT' | translate
+        }}</span>
       </h1>
       <p class="hero__subtitle ft-reveal ft-reveal--3">
         {{ 'HOME.HERO_SUBTITLE' | translate }}
@@ -48,7 +51,47 @@
           height="1024"
           fetchpriority="high"
         />
-        <span class="hero__figure-frame" aria-hidden="true"></span>
+        <div class="hero__workflow ft-glass">
+          <p class="hero__workflow-label ft-mono">
+            {{ 'HOME.WORKFLOW_LABEL' | translate }}
+          </p>
+          <ol class="hero__workflow-list">
+            <li class="hero__workflow-step">
+              <span class="hero__workflow-icon" aria-hidden="true">
+                <fa-icon [icon]="icons.faFileInvoice" />
+              </span>
+              <span class="hero__workflow-text">{{
+                'HOME.WORKFLOW_STEP1' | translate
+              }}</span>
+              <span class="hero__workflow-meta ft-mono">{{
+                'HOME.WORKFLOW_STEP1_META' | translate
+              }}</span>
+            </li>
+            <li class="hero__workflow-step">
+              <span class="hero__workflow-icon" aria-hidden="true">
+                <fa-icon [icon]="icons.faWandMagicSparkles" />
+              </span>
+              <span class="hero__workflow-text">{{
+                'HOME.WORKFLOW_STEP2' | translate
+              }}</span>
+              <span class="hero__workflow-meta ft-mono">{{
+                'HOME.WORKFLOW_STEP2_META' | translate
+              }}</span>
+            </li>
+            <li class="hero__workflow-step hero__workflow-step--review">
+              <span class="hero__workflow-icon" aria-hidden="true">
+                <fa-icon [icon]="icons.faUserCheck" />
+              </span>
+              <span class="hero__workflow-text">{{
+                'HOME.WORKFLOW_STEP3' | translate
+              }}</span>
+              <span class="hero__workflow-meta ft-mono">{{
+                'HOME.WORKFLOW_STEP3_META' | translate
+              }}</span>
+            </li>
+          </ol>
+          <p class="hero__workflow-foot">{{ 'HOME.WORKFLOW_FOOT' | translate }}</p>
+        </div>
       </figure>
     </div>
   </div>
@@ -65,6 +108,62 @@
         </div>
       }
     </dl>
+  </div>
+</section>
+
+<section class="ft-section ai-band ft-in" aria-labelledby="ai-title">
+  <div class="ft-container">
+    <div class="ai-stage ft-grain">
+      <span class="ai-stage__glow" aria-hidden="true"></span>
+
+      <div class="ai-stage__intro">
+        <p class="ft-eyebrow ai-stage__eyebrow">
+          <span class="ft-pulse-dot" aria-hidden="true"></span>
+          {{ 'HOME.AI_EYEBROW' | translate }}
+        </p>
+        <h2 id="ai-title" class="ai-stage__title">{{ 'HOME.AI_TITLE' | translate }}</h2>
+        <p class="ai-stage__lead">{{ 'HOME.AI_LEAD' | translate }}</p>
+        <a class="ft-btn ai-stage__cta" routerLink="/contact">
+          {{ 'HOME.AI_CTA' | translate }}
+          <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+        </a>
+        <p class="ai-stage__note">{{ 'HOME.AI_NOTE' | translate }}</p>
+      </div>
+
+      <div class="ai-stage__cases">
+        @for (item of aiCases; track item.titleKey; let i = $index) {
+          <article class="ai-case">
+            <div class="ai-case__top">
+              <span class="ft-icon-chip ft-icon-chip--{{ item.tone }} ai-case__icon">
+                <fa-icon [icon]="item.icon" aria-hidden="true" />
+              </span>
+              <span class="ai-case__num ft-mono" aria-hidden="true">
+                {{ (i + 1).toString().padStart(2, '0') }}
+              </span>
+            </div>
+            <h3 class="ai-case__title">{{ item.titleKey | translate }}</h3>
+            <p class="ai-case__text">{{ item.textKey | translate }}</p>
+            <ul class="ai-case__tags">
+              @for (tag of item.tagKeys; track tag) {
+                <li>{{ tag | translate }}</li>
+              }
+            </ul>
+          </article>
+        }
+      </div>
+
+      <div class="ai-stage__guards">
+        <h3 class="ai-guards__title">{{ 'HOME.AI_GUARD_TITLE' | translate }}</h3>
+        <ul class="ai-guards__list">
+          @for (key of guardrailKeys; track key) {
+            <li class="ai-guards__item">
+              <fa-icon [icon]="icons.faCheck" aria-hidden="true" />
+              <span>{{ key | translate }}</span>
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -100,12 +199,8 @@
 
       <div class="why__grid">
         @for (item of whyUs; track item.titleKey) {
-          <article class="promise ft-panel ft-panel--glass ft-scan">
-            <span
-              class="ft-icon-chip ft-icon-chip--{{
-                item.tone
-              }} ft-icon-chip--glow promise__icon"
-            >
+          <article class="promise ft-panel">
+            <span class="ft-icon-chip ft-icon-chip--{{ item.tone }} promise__icon">
               <fa-icon [icon]="item.icon" aria-hidden="true" />
             </span>
             <h3 class="promise__title">{{ item.titleKey | translate }}</h3>
@@ -127,12 +222,14 @@
       <h2 id="tools-title" class="ft-section__title">
         {{ 'HOME.TOOLS_TITLE' | translate }}
       </h2>
-      <p class="ft-section__lead">{{ 'HOME.TOOLS_LEAD' | translate }}</p>
+      <p class="ft-section__lead">
+        {{ 'HOME.TOOLS_LEAD' | translate: { count: toolsCount } }}
+      </p>
     </div>
 
     <div class="bento">
       <a
-        class="bento__feature ft-panel ft-panel--glass ft-edge-lit ft-scan"
+        class="bento__feature ft-panel ft-edge-lit"
         [routerLink]="bentoTools[0].path"
         [attr.aria-label]="bentoTools[0].ariaKey | translate"
       >
@@ -153,7 +250,7 @@
 
       @for (tool of bentoTools.slice(1); track tool.path) {
         <a
-          class="bento__card ft-panel ft-panel--glass ft-edge-lit ft-scan"
+          class="bento__card ft-panel ft-edge-lit"
           [routerLink]="tool.path"
           [attr.aria-label]="tool.ariaKey | translate"
         >
@@ -176,7 +273,7 @@
 
     <div class="bento__more">
       <a class="ft-btn ft-btn--secondary" routerLink="/tools">
-        {{ 'HOME.TOOLS_VIEW_ALL' | translate }}
+        {{ 'HOME.TOOLS_VIEW_ALL' | translate: { count: toolsCount } }}
         <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
       </a>
     </div>

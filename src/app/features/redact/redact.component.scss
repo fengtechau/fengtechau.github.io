@@ -1,0 +1,122 @@
+:host {
+  display: block;
+}
+
+.redact__panel-head {
+  margin-bottom: 0;
+}
+
+// A generous, fixed-height input: `field-sizing: content` from the shared
+// textarea would let a 100k-character paste grow the page without limit.
+.redact__input {
+  field-sizing: fixed;
+  height: clamp(220px, 36vh, 360px);
+  min-height: 180px;
+}
+
+.redact__actions {
+  gap: var(--ft-space-2);
+}
+
+.redact__privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ft-space-2);
+  margin: 0;
+}
+
+.redact__privacy fa-icon {
+  flex: 0 0 auto;
+  margin-top: 0.2em;
+}
+
+.redact__fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.redact__legend {
+  width: 100%;
+  margin-bottom: var(--ft-space-2);
+  padding: 0;
+}
+
+.redact__fieldset-body {
+  display: grid;
+  gap: var(--ft-space-2);
+}
+
+.redact__hint {
+  margin: 0;
+}
+
+.redact__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: var(--ft-space-1) var(--ft-space-4);
+}
+
+.redact__check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ft-space-2);
+}
+
+.redact__check input[type='checkbox'] {
+  flex: 0 0 auto;
+  margin-top: 0.2em;
+}
+
+.redact__output {
+  margin: 0;
+}
+
+.redact__output--empty {
+  color: var(--ft-text-muted);
+  font-family: var(--ft-font-sans);
+  font-size: var(--ft-text-sm);
+}
+
+.redact__summary {
+  display: grid;
+  gap: var(--ft-space-3);
+  padding-top: var(--ft-space-4);
+  border-top: 1px solid var(--ft-border);
+}
+
+.redact__summary-title {
+  margin: 0;
+}
+
+.redact__total {
+  margin: 0;
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+  font-weight: 650;
+}
+
+.redact__zero {
+  margin: 0;
+}
+
+.redact__counts {
+  margin: 0;
+}
+
+.redact__count--zero {
+  color: var(--ft-text-muted);
+}
+
+.redact__warning {
+  align-items: flex-start;
+}
+
+.redact__warning strong {
+  display: block;
+}
+
+.redact__alert-text {
+  margin: var(--ft-space-1) 0 0;
+}

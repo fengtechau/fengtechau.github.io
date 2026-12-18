@@ -1,17 +1,102 @@
-<div class="ft-page">
+<div class="ft-page hub">
   <div class="ft-container">
     <div class="ft-tool ft-tool--wide">
-      <header class="hub__head">
-        <p class="ft-eyebrow">
-          <span class="ft-pulse-dot" aria-hidden="true"></span>
-          {{ 'HOME.TOOLS_EYEBROW' | translate }}
-        </p>
-        <h1 class="hub__title">{{ 'CATALOG.TITLE' | translate }}</h1>
-        <p class="hub__lead">{{ 'CATALOG.LEAD' | translate }}</p>
-        <p class="hub__note ft-muted">{{ 'TOOLS_HUB.LEAD' | translate }}</p>
+      <header class="hub__hero">
+        <div class="hub__intro">
+          <p class="ft-eyebrow">
+            <span class="ft-pulse-dot" aria-hidden="true"></span>
+            {{ 'HOME.TOOLS_EYEBROW' | translate }}
+          </p>
+          <h1 class="hub__title">{{ 'CATALOG.TITLE' | translate }}</h1>
+          <p class="hub__lead">
+            {{ 'CATALOG.LEAD' | translate: { count: toolCount } }}
+          </p>
+          <p class="hub__note">{{ 'TOOLS_HUB.LEAD' | translate }}</p>
+        </div>
+
+        <dl class="hub__facts" [attr.aria-label]="'TOOLS_HUB.FACTS_LABEL' | translate">
+          <div class="hub__fact">
+            <dt class="hub__fact-label">{{ 'TOOLS_HUB.FACT_TOOLS' | translate }}</dt>
+            <dd class="hub__fact-value ft-mono">{{ toolCount }}</dd>
+          </div>
+          <div class="hub__fact">
+            <dt class="hub__fact-label">{{ 'TOOLS_HUB.FACT_NEW' | translate }}</dt>
+            <dd class="hub__fact-value ft-mono">{{ newCount }}</dd>
+          </div>
+          <div class="hub__fact">
+            <dt class="hub__fact-label">{{ 'TOOLS_HUB.FACT_ACCOUNTS' | translate }}</dt>
+            <dd class="hub__fact-value ft-mono">0</dd>
+          </div>
+        </dl>
       </header>
 
-      <div class="hub__controls">
+      <section class="hub__quick" aria-labelledby="hub-quick-title">
+        <div class="hub__subhead">
+          <h2 id="hub-quick-title" class="hub__subtitle">
+            {{ 'TOOLS_HUB.QUICK_TITLE' | translate }}
+          </h2>
+          <p class="hub__sublead">{{ 'TOOLS_HUB.QUICK_LEAD' | translate }}</p>
+        </div>
+        <div class="hub__quick-grid">
+          @for (pick of quickPicks; track pick.tool.id) {
+            <a
+              class="hub__quick-card ft-panel ft-pressable"
+              [routerLink]="[pick.tool.path]"
+            >
+              <span
+                class="ft-icon-chip ft-icon-chip--{{ pick.tool.tone }} hub__quick-icon"
+              >
+                <fa-icon [icon]="pick.tool.icon" aria-hidden="true" />
+              </span>
+              <span class="hub__quick-copy">
+                <span class="hub__quick-hint">{{ pick.hintKey | translate }}</span>
+                <span class="hub__quick-tool">
+                  {{ pick.tool.labelKey | translate }}
+                  <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+                </span>
+              </span>
+            </a>
+          }
+        </div>
+      </section>
+
+      @if (recentTools().length) {
+        <section class="hub__recent" aria-labelledby="hub-recent-title">
+          <div class="hub__recent-head">
+            <div>
+              <h2 id="hub-recent-title" class="hub__recent-title">
+                {{ 'TOOLS_HUB.RECENT_TITLE' | translate }}
+              </h2>
+              <p class="hub__recent-note">{{ 'TOOLS_HUB.RECENT_NOTE' | translate }}</p>
+            </div>
+            <button
+              type="button"
+              class="ft-btn ft-btn--ghost ft-btn--sm"
+              (click)="clearRecent()"
+            >
+              {{ 'TOOLS_HUB.RECENT_CLEAR' | translate }}
+            </button>
+          </div>
+          <div class="hub__recent-list">
+            @for (tool of recentTools(); track tool.id) {
+              <a class="hub__recent-item" [routerLink]="[tool.path]">
+                <span
+                  class="ft-icon-chip ft-icon-chip--{{ tool.tone }} hub__recent-icon"
+                >
+                  <fa-icon [icon]="tool.icon" aria-hidden="true" />
+                </span>
+                <span>{{ tool.labelKey | translate }}</span>
+                <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+              </a>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="hub__controls" aria-labelledby="hub-browse-title">
+        <h2 id="hub-browse-title" class="hub__controls-title">
+          {{ 'TOOLS_HUB.BROWSE_TITLE' | translate }}
+        </h2>
         <div class="ft-field hub__search">
           <label class="ft-label" for="tool-search">{{
             'TOOLS_HUB.SEARCH_LABEL' | translate
@@ -79,13 +164,25 @@
           </div>
         </div>
 
-        <p class="hub__summary" role="status">
-          {{
-            (resultCount() === 1 ? 'TOOLS_HUB.COUNT_ONE' : 'TOOLS_HUB.COUNT_MANY')
-              | translate: { count: resultCount() }
-          }}
-        </p>
-      </div>
+        <div class="hub__summary-row">
+          <p class="hub__summary" role="status">
+            {{
+              (resultCount() === 1 ? 'TOOLS_HUB.COUNT_ONE' : 'TOOLS_HUB.COUNT_MANY')
+                | translate: { count: resultCount() }
+            }}
+          </p>
+          @if (searching()) {
+            <button
+              type="button"
+              class="ft-btn ft-btn--ghost ft-btn--sm"
+              (click)="resetFilters()"
+            >
+              <fa-icon [icon]="icons.faRotateLeft" aria-hidden="true" />
+              {{ 'TOOLS_HUB.CLEAR_ALL' | translate }}
+            </button>
+          }
+        </div>
+      </section>
 
       @if (groups().length === 0) {
         <div class="ft-panel hub__empty">
@@ -95,10 +192,10 @@
             <button
               type="button"
               class="ft-btn ft-btn--secondary"
-              (click)="clearQuery(); setCategory('all')"
+              (click)="resetFilters()"
             >
               <fa-icon [icon]="icons.faXmark" aria-hidden="true" />
-              {{ 'TOOLS_HUB.CLEAR' | translate }}
+              {{ 'TOOLS_HUB.CLEAR_ALL' | translate }}
             </button>
           }
         </div>
@@ -128,14 +225,30 @@
                 [routerLink]="[tool.path]"
                 [attr.aria-label]="tool.ariaKey | translate"
               >
-                <span class="ft-icon-chip ft-icon-chip--{{ tool.tone }} hub__card-icon">
-                  <fa-icon [icon]="tool.icon" aria-hidden="true" />
+                <span class="hub__card-top">
+                  <span
+                    class="ft-icon-chip ft-icon-chip--{{ tool.tone }} hub__card-icon"
+                  >
+                    <fa-icon [icon]="tool.icon" aria-hidden="true" />
+                  </span>
+                  <span class="hub__card-meta">
+                    @if (tool.isNew) {
+                      <span class="ft-chip ft-chip--accent hub__card-new">
+                        {{ 'TOOLS_HUB.NEW' | translate }}
+                      </span>
+                    }
+                    <span class="hub__card-index ft-mono" aria-hidden="true">
+                      {{ (i + 1).toString().padStart(2, '0') }}
+                    </span>
+                  </span>
                 </span>
                 <span class="hub__card-label">{{ tool.labelKey | translate }}</span>
                 <span class="hub__card-desc">{{ tool.descKey | translate }}</span>
                 <span class="hub__card-cta">
-                  {{ 'HOME.TOOLS_OPEN' | translate }}
-                  <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+                  <span>{{ 'HOME.TOOLS_OPEN' | translate }}</span>
+                  <span class="hub__card-arrow">
+                    <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+                  </span>
                 </span>
               </a>
             }

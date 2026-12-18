@@ -1,0 +1,483 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.tz__setup,
+.tz__result {
+  display: grid;
+  gap: var(--ft-space-4);
+  min-width: 0;
+}
+
+.tz__setup .ft-panel__head,
+.tz__result .ft-panel__head {
+  margin-bottom: 0;
+}
+
+.tz__heading {
+  min-width: 0;
+}
+
+// ---- Controls -------------------------------------------------------------
+
+.tz__controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ft-space-3);
+}
+
+.tz__swap {
+  justify-self: stretch;
+}
+
+.tz__date-field {
+  width: 100%;
+  max-width: 18rem;
+}
+
+.tz__date {
+  min-width: 0;
+}
+
+@container (min-width: 640px) {
+  .tz__controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .tz__swap {
+    justify-self: center;
+    align-self: end;
+  }
+
+  .tz__date-field {
+    grid-column: 1 / -1;
+  }
+}
+
+.tz__hours {
+  margin: 0;
+}
+
+.tz__hours p {
+  margin: 0;
+  min-width: 0;
+}
+
+.tz__issues {
+  display: grid;
+  gap: var(--ft-space-1);
+}
+
+.tz__issues p {
+  margin: 0;
+}
+
+// ---- Summary --------------------------------------------------------------
+
+.tz__route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-2);
+  min-width: 0;
+}
+
+.tz__route-city {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ft-space-2);
+  min-width: 0;
+}
+
+.tz__route-name {
+  color: var(--ft-text);
+  font-size: var(--ft-text-lg);
+  font-weight: 650;
+  line-height: var(--ft-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+.tz__offset {
+  padding: 0.1em 0.6em;
+  border-radius: var(--ft-radius-full);
+  background: var(--ft-brand-soft);
+  color: var(--ft-brand-text);
+  font-size: var(--ft-text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tz__route-arrow {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+}
+
+.tz__summary {
+  display: grid;
+  gap: var(--ft-space-3);
+  min-width: 0;
+}
+
+.tz__overlap-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ft-space-1) var(--ft-space-3);
+  margin: 0;
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-sm);
+  font-weight: 600;
+}
+
+.tz__overlap-value {
+  color: var(--ft-text);
+  font-size: var(--ft-text-2xl);
+  font-weight: 650;
+  letter-spacing: var(--ft-tracking-tight);
+  line-height: var(--ft-leading-tight);
+}
+
+.tz__ranges {
+  display: grid;
+  gap: var(--ft-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-2) var(--ft-space-3);
+  padding: var(--ft-space-2) var(--ft-space-3);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-alt);
+}
+
+.tz__range-side {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-1) var(--ft-space-2);
+  min-width: 0;
+}
+
+.tz__range-time {
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tz__range-city {
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-xs);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tz__range-link {
+  color: var(--ft-text-muted);
+  font-weight: 650;
+}
+
+.tz__day-chip {
+  white-space: nowrap;
+}
+
+.tz__none strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.tz__none p {
+  margin: 0;
+}
+
+.tz__note {
+  margin: 0;
+}
+
+.tz__note p {
+  margin: 0;
+  min-width: 0;
+}
+
+// ---- Suggestions ----------------------------------------------------------
+
+.tz__section-head {
+  display: grid;
+  gap: var(--ft-space-1);
+  margin-bottom: var(--ft-space-4);
+}
+
+.tz__slots {
+  display: grid;
+  gap: var(--ft-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tz__slot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ft-space-3);
+  align-items: start;
+  padding: var(--ft-space-3);
+  border: 1px solid var(--ft-border);
+  border-radius: var(--ft-radius-md);
+  background: var(--ft-surface-alt);
+}
+
+.tz__slot--both {
+  border-color: var(--ft-success);
+  background: var(--ft-success-soft);
+}
+
+.tz__rank {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--ft-border-strong);
+  border-radius: var(--ft-radius-full);
+  background: var(--ft-surface);
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.tz__slot-body {
+  display: grid;
+  gap: var(--ft-space-2);
+  min-width: 0;
+}
+
+.tz__slot-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-2) var(--ft-space-3);
+  min-width: 0;
+}
+
+.tz__slot-place {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ft-space-1) var(--ft-space-2);
+  min-width: 0;
+}
+
+.tz__slot-time {
+  color: var(--ft-text);
+  font-size: var(--ft-text-xl);
+  font-weight: 650;
+  line-height: var(--ft-leading-tight);
+}
+
+.tz__slot-city {
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tz__slot-arrow {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-xs);
+}
+
+.tz__slot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ft-space-2) var(--ft-space-3);
+}
+
+// Status chips keep their text and icon at every width; they may wrap.
+.tz__status {
+  max-width: 100%;
+  flex-wrap: wrap;
+  line-height: 1.35;
+  text-align: left;
+  white-space: normal;
+}
+
+.tz__status fa-icon {
+  flex: 0 0 auto;
+}
+
+// ---- Full 24-hour table ---------------------------------------------------
+
+.tz__details {
+  min-width: 0;
+  padding: 0;
+}
+
+.tz__details-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ft-space-3);
+  padding: var(--ft-space-4) clamp(16px, 2.2vw, 24px);
+  border-radius: var(--ft-radius-lg);
+  cursor: pointer;
+  list-style: none;
+}
+
+.tz__details-summary::-webkit-details-marker {
+  display: none;
+}
+
+.tz__details-summary:hover {
+  background: var(--ft-surface-alt);
+}
+
+.tz__details-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ft-space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ft-text);
+  font-size: var(--ft-text-base);
+  font-weight: 650;
+  line-height: var(--ft-leading-snug);
+}
+
+.tz__details-title fa-icon {
+  flex: 0 0 auto;
+  color: var(--ft-brand-text);
+}
+
+.tz__chevron {
+  flex: 0 0 auto;
+  color: var(--ft-text-muted);
+  transition: transform var(--ft-transition);
+}
+
+.tz__details[open] .tz__chevron {
+  transform: rotate(180deg);
+}
+
+.tz__table-wrap {
+  padding: 0 clamp(16px, 2.2vw, 24px) clamp(16px, 2.2vw, 24px);
+}
+
+.tz__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.tz__table th,
+.tz__table td {
+  padding: var(--ft-space-2) var(--ft-space-1);
+  border-bottom: 1px solid var(--ft-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.tz__table thead th {
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+}
+
+.tz__table thead th:nth-child(1) {
+  width: 22%;
+}
+
+.tz__table thead th:nth-child(2) {
+  width: 26%;
+}
+
+.tz__table thead th:nth-child(3) {
+  width: 52%;
+}
+
+.tz__table tbody tr:last-child th,
+.tz__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tz__row--both {
+  background: var(--ft-success-soft);
+}
+
+.tz__row--skipped {
+  background: var(--ft-surface-sunken);
+}
+
+.tz__cell {
+  font-weight: 400;
+}
+
+.tz__time {
+  color: var(--ft-text);
+  font-size: var(--ft-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tz__time--missing {
+  color: var(--ft-text-muted);
+  text-decoration: line-through;
+}
+
+.tz__day {
+  display: block;
+  margin-top: 2px;
+  color: var(--ft-text-muted);
+  font-size: var(--ft-text-2xs);
+  line-height: 1.35;
+}
+
+.tz__day--shift {
+  color: var(--ft-warning-strong);
+  font-weight: 650;
+}
+
+.tz__repeat {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  margin-top: var(--ft-space-1);
+  color: var(--ft-warning-strong);
+  font-size: var(--ft-text-2xs);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.tz__cell--status .tz__status {
+  padding: 3px 7px;
+}
+
+@container (max-width: 380px) {
+  .tz__slot {
+    gap: var(--ft-space-2);
+    padding: var(--ft-space-2);
+  }
+
+  .tz__rank {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+
+  .tz__table th,
+  .tz__table td {
+    padding-inline: 3px;
+  }
+}

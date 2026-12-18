@@ -1,76 +1,145 @@
-// One-off contrast calculator used while tuning the design tokens.
+// Recomputes the WCAG contrast ratios for the colour pairs that carry text.
 // Run: node scripts/contrast-check.mjs
-const hex = (h) => {
-  const s = h.replace('#', '');
-  const v =
-    s.length === 3
-      ? s
-          .split('')
-          .map((c) => c + c)
-          .join('')
-      : s;
-  return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255);
+//
+// Reads the two token series straight from src/styles.scss, composites any
+// translucent token over the surface beneath it, and fails if a normal-text
+// pair falls below 4.5:1.
+
+import { readFile } from 'node:fs/promises';
+
+const scss = await readFile(new URL('../src/styles.scss', import.meta.url), 'utf8');
+
+function tokenBlock(selector) {
+  const start = scss.indexOf(`${selector} {`);
+  if (start < 0) {
+    throw new Error(`Token block not found: ${selector}`);
+  }
+  const open = scss.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < scss.length; i++) {
+    if (scss[i] === '{') depth++;
+    if (scss[i] === '}' && --depth === 0) {
+      return scss.slice(open + 1, i);
+    }
+  }
+  throw new Error(`Unclosed token block: ${selector}`);
+}
+
+function parseTokens(source) {
+  const tokens = {};
+  for (const match of source.matchAll(/--ft-([a-z0-9-]+):\s*([^;]+);/g)) {
+    tokens[match[1]] = match[2].trim();
+  }
+  return tokens;
+}
+
+const series = {
+  light: parseTokens(tokenBlock(':root')),
+  dark: parseTokens(tokenBlock("[data-theme='dark']")),
 };
-const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const lum = (h) => {
-  const [r, g, b] = hex(h).map(lin);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const ratio = (a, b) => {
-  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
-  return (x + 0.05) / (y + 0.05);
-};
-const show = (label, fg, bg) => {
-  const r = ratio(fg, bg);
-  const ok = r >= 4.5 ? 'AA ' : r >= 3 ? 'AA-large' : 'FAIL';
-  console.log(`${label.padEnd(46)} ${fg} on ${bg}  ${r.toFixed(2).padStart(6)}  ${ok}`);
-};
 
-console.log('--- light surface #ffffff / bg #f5f7fc / soft tints ---');
-for (const c of ['#71808f', '#6b7a8c', '#66758a', '#5f6f80', '#5c6b7e', '#5a6a7d'])
-  show('text-muted candidate', c, '#ffffff');
-show('text-muted #5f6f80', '#5f6f80', '#f5f7fc');
-show('text-muted #5f6f80', '#5f6f80', '#f7f9fd');
-show('text-muted #5f6f80', '#5f6f80', '#eef2f9');
+function colour(value) {
+  if (!value) return null;
+  const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hex) {
+    const raw =
+      hex[1].length === 3
+        ? hex[1]
+            .split('')
+            .map((c) => c + c)
+            .join('')
+        : hex[1];
+    return {
+      rgb: [0, 2, 4].map((i) => parseInt(raw.slice(i, i + 2), 16)),
+      a: 1,
+    };
+  }
+  const rgba = value.match(
+    /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/i,
+  );
+  if (rgba) {
+    return {
+      rgb: [rgba[1], rgba[2], rgba[3]].map(Number),
+      a: rgba[4] === undefined ? 1 : Number(rgba[4]),
+    };
+  }
+  return null;
+}
 
-console.log('\n--- brand as text ---');
-for (const c of ['#2f6ae8', '#2a60d6', '#2559cc', '#2153c2'])
-  show('brand-text candidate', c, '#e9f0ff');
-show('brand-text #2559cc', '#2559cc', '#ffffff');
+function blend(fg, bg) {
+  const a = fg.a + bg.a * (1 - fg.a);
+  const rgb = fg.rgb.map((c, i) => (c * fg.a + bg.rgb[i] * bg.a * (1 - fg.a)) / a);
+  return { rgb, a };
+}
 
-console.log('\n--- accent / signal as text ---');
-for (const c of ['#0a8f7c', '#0a8371', '#087a69', '#077264'])
-  show('accent-strong candidate', c, '#ddf7f1');
-for (const c of ['#0a8f7c', '#0b8471', '#0d7d6c'])
-  show('signal-text candidate', c, '#ffffff');
+function luminance({ rgb }) {
+  const linear = rgb.map((channel) => {
+    const c = channel / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
 
-console.log('\n--- warning chip text ---');
-for (const c of ['#b56a03', '#a85f02', '#9c5802', '#8f5102'])
-  show('warning-strong candidate', c, '#fdf3e2');
+function ratio(foreground, background) {
+  const [hi, lo] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (hi + 0.05) / (lo + 0.05);
+}
 
-console.log('\n--- feedback text on soft ---');
-for (const c of ['#d93a44', '#c62f39', '#b8272f'])
-  show('danger-text candidate', c, '#fdecec');
-for (const c of ['#128a52', '#0f7d4a', '#0d7444'])
-  show('success-text candidate', c, '#e4f6ec');
+const pairs = [
+  ['text', 'surface'],
+  ['text', 'bg'],
+  ['text', 'surface-alt'],
+  ['text', 'surface-sunken'],
+  ['text-secondary', 'surface'],
+  ['text-secondary', 'bg'],
+  ['text-muted', 'surface'],
+  ['text-muted', 'bg'],
+  ['text-muted', 'surface-alt'],
+  ['text-muted', 'surface-sunken'],
+  ['brand-text', 'surface'],
+  ['brand-text', 'brand-soft'],
+  ['brand-contrast', 'brand'],
+  ['accent-strong', 'surface'],
+  ['accent-strong', 'accent-soft'],
+  ['signal-text', 'surface'],
+  ['violet', 'surface'],
+  ['violet', 'violet-soft'],
+  ['warning-strong', 'warning-soft'],
+  ['danger-text', 'surface'],
+  ['danger-text', 'danger-soft'],
+  ['success-text', 'success-soft'],
+  ['on-success', 'success'],
+  ['on-danger', 'danger'],
+  ['ink-text', 'ink-surface'],
+  ['ink-text-muted', 'ink-surface'],
+  ['ink-text-muted', 'ink-surface-raised'],
+  ['ink-accent', 'ink-surface'],
+  ['ink-accent', 'ink-surface-raised'],
+];
 
-console.log('\n--- white on filled colours (light series) ---');
-for (const c of ['#128a52', '#0f7d4a', '#0d7444', '#0b6b3e'])
-  show('on success', '#ffffff', c);
-for (const c of ['#d93a44', '#c62f39']) show('on danger', '#ffffff', c);
+let failures = 0;
+for (const [theme, tokens] of Object.entries(series)) {
+  console.log(`\n--- ${theme} series ---`);
+  const base = colour(tokens.surface);
+  const resolve = (name) => {
+    const c = colour(tokens[name]);
+    if (!c) throw new Error(`Missing colour token --ft-${name} in ${theme}`);
+    return c.a < 1 ? blend(c, base) : c;
+  };
 
-console.log('\n--- dark series: on-colour text ---');
-for (const c of ['#3ad184', '#2ec277', '#28b46c', '#22a763'])
-  show('dark text on success', '#080c15', c);
-for (const c of ['#ff6b78', '#f55a68']) show('dark text on danger', '#080c15', c);
-show('brand-contrast #080c15 on #6d9bff', '#080c15', '#6d9bff');
-show('brand-contrast #080c15 on #8db2ff', '#080c15', '#8db2ff');
-show('light text on #6d9bff', '#eef2fa', '#6d9bff');
+  for (const [fg, bg] of pairs) {
+    const ratioValue = ratio(resolve(fg), resolve(bg));
+    const ok = ratioValue >= 4.5;
+    if (!ok) failures++;
+    console.log(
+      `${ok ? 'AA ' : 'FAIL'} ${`${fg} on ${bg}`.padEnd(42)} ${ratioValue.toFixed(2).padStart(6)}`,
+    );
+  }
+}
 
-console.log('\n--- focus ring legibility (ring vs surface) ---');
-show('brand ring', '#2f6ae8', '#ffffff');
-show('brand ring on dark', '#6d9bff', '#101728');
-
-console.log('\n--- dark series text ---');
-show('muted #8b9ab1', '#8b9ab1', '#101728');
-show('muted #98a7bd', '#98a7bd', '#101728');
+console.log(
+  failures === 0
+    ? '\nAll text pairs clear 4.5:1.'
+    : `\n${failures} text pair(s) below 4.5:1.`,
+);
+process.exit(failures === 0 ? 0 : 1);

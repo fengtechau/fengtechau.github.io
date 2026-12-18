@@ -1,0 +1,361 @@
+<app-tool-shell toolId="timezone">
+  <section class="ft-panel tz__setup" aria-labelledby="tz-setup-title">
+    <div class="ft-panel__head">
+      <div class="tz__heading">
+        <h2 class="ft-panel__title" id="tz-setup-title">
+          {{ 'TIMEZONE.PLANNER_TITLE' | translate }}
+        </h2>
+        <p class="ft-panel__sub">{{ 'TIMEZONE.PLANNER_SUB' | translate }}</p>
+      </div>
+      <span class="ft-chip ft-chip--accent">
+        <fa-icon [icon]="icons.faClock" aria-hidden="true" />
+        {{ 'TIMEZONE.WORK_CHIP' | translate }}
+      </span>
+    </div>
+
+    <div class="tz__controls">
+      <div class="ft-field">
+        <label class="ft-label" for="tz-source">
+          {{ 'TIMEZONE.SOURCE_CITY' | translate }}
+        </label>
+        <select
+          id="tz-source"
+          class="ft-select"
+          [value]="sourceId()"
+          (change)="onSourceChange($event)"
+        >
+          @for (city of cities; track city.id) {
+            <option [value]="city.id" [selected]="city.id === sourceId()">
+              {{ cityKey(city.id) | translate }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <button
+        type="button"
+        class="ft-btn ft-btn--secondary tz__swap"
+        (click)="swapCities()"
+      >
+        <fa-icon [icon]="icons.faArrowRightArrowLeft" aria-hidden="true" />
+        <span>{{ 'TIMEZONE.SWAP' | translate }}</span>
+      </button>
+
+      <div class="ft-field">
+        <label class="ft-label" for="tz-destination">
+          {{ 'TIMEZONE.DESTINATION_CITY' | translate }}
+        </label>
+        <select
+          id="tz-destination"
+          class="ft-select"
+          [value]="destinationId()"
+          (change)="onDestinationChange($event)"
+        >
+          @for (city of cities; track city.id) {
+            <option [value]="city.id" [selected]="city.id === destinationId()">
+              {{ cityKey(city.id) | translate }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="ft-field tz__date-field">
+        <label class="ft-label" for="tz-date">
+          {{ 'TIMEZONE.MEETING_DATE' | translate: { city: sourceName() } }}
+        </label>
+        <input
+          id="tz-date"
+          class="ft-input tz__date"
+          type="date"
+          [value]="dateInput()"
+          [attr.aria-invalid]="hasIssue('INVALID_DATE')"
+          aria-describedby="tz-date-hint"
+          (input)="onDateInput($event)"
+        />
+      </div>
+    </div>
+
+    <p class="ft-hint" id="tz-date-hint">{{ 'TIMEZONE.DATE_HINT' | translate }}</p>
+
+    <div class="ft-alert ft-alert--info tz__hours">
+      <fa-icon class="ft-alert__icon" [icon]="icons.faCalendarDay" aria-hidden="true" />
+      <p>{{ 'TIMEZONE.WORK_HOURS' | translate }}</p>
+    </div>
+  </section>
+
+  @if (issues().length) {
+    <div class="ft-alert ft-alert--danger" role="alert">
+      <fa-icon
+        class="ft-alert__icon"
+        [icon]="icons.faTriangleExclamation"
+        aria-hidden="true"
+      />
+      <div class="tz__issues">
+        @for (issue of issues(); track issue) {
+          <p>{{ issueKey(issue) | translate }}</p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (plan(); as p) {
+    <section class="ft-panel tz__result" aria-labelledby="tz-result-title">
+      <div class="ft-panel__head">
+        <div class="tz__heading">
+          <h2 class="ft-panel__title" id="tz-result-title">
+            {{ 'TIMEZONE.RESULT_TITLE' | translate }}
+          </h2>
+          <p class="ft-panel__sub">{{ dateLabel() }}</p>
+        </div>
+        <button
+          type="button"
+          class="ft-btn ft-btn--sm tz__copy"
+          [class.ft-btn--success]="copied()"
+          [class.ft-btn--outline]="!copied()"
+          (click)="copySummary()"
+        >
+          <fa-icon
+            [icon]="copied() ? icons.faCheck : icons.faCopy"
+            aria-hidden="true"
+          />
+          {{ (copied() ? 'TIMEZONE.COPIED' : 'TIMEZONE.COPY') | translate }}
+        </button>
+      </div>
+
+      <div class="tz__route">
+        <span class="tz__route-city">
+          <span class="tz__route-name">{{ sourceName() }}</span>
+          <span class="ft-mono tz__offset">{{ offset(p.sourceOffsetMinutes) }}</span>
+        </span>
+        <fa-icon
+          class="tz__route-arrow"
+          [icon]="icons.faArrowRight"
+          aria-hidden="true"
+        />
+        <span class="tz__route-city">
+          <span class="tz__route-name">{{ destinationName() }}</span>
+          <span class="ft-mono tz__offset">{{
+            offset(p.destinationOffsetMinutes)
+          }}</span>
+        </span>
+      </div>
+
+      <div class="tz__summary" role="status" aria-live="polite">
+        @if (p.sharedRanges.length) {
+          <p class="tz__overlap-label">
+            <span>{{ 'TIMEZONE.OVERLAP_TITLE' | translate }}</span>
+            <strong class="tz__overlap-value">{{ overlapDuration() }}</strong>
+          </p>
+          <ul class="tz__ranges" role="list">
+            @for (range of p.sharedRanges; track range.start) {
+              <li class="tz__range">
+                <span class="tz__range-side">
+                  <span class="ft-mono tz__range-time">
+                    {{ range.sourceStart }}–{{ range.sourceEnd }}
+                  </span>
+                  <span class="tz__range-city">{{ sourceName() }}</span>
+                </span>
+                <span class="tz__range-link" aria-hidden="true">=</span>
+                <span class="tz__range-side">
+                  <span class="ft-mono tz__range-time">
+                    {{ range.destinationStart }}–{{ range.destinationEnd }}
+                  </span>
+                  <span class="tz__range-city">{{ destinationName() }}</span>
+                  @if (range.destinationDayDelta !== 0) {
+                    <span class="ft-chip tz__day-chip">{{
+                      dayKey(range.destinationDayDelta) | translate
+                    }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="ft-alert ft-alert--warning tz__none">
+            <fa-icon
+              class="ft-alert__icon"
+              [icon]="icons.faCircleXmark"
+              aria-hidden="true"
+            />
+            <div>
+              <strong>{{ 'TIMEZONE.OVERLAP_NONE' | translate }}</strong>
+              <p>{{ 'TIMEZONE.OVERLAP_NONE_HINT' | translate }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (weekendGap()) {
+        <div class="ft-alert ft-alert--warning tz__note">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faCalendarDay"
+            aria-hidden="true"
+          />
+          <p>{{ 'TIMEZONE.WEEKEND_NOTE' | translate }}</p>
+        </div>
+      }
+
+      @if (p.sameCity) {
+        <div class="ft-alert ft-alert--info tz__note">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faCircleCheck"
+            aria-hidden="true"
+          />
+          <p>{{ 'TIMEZONE.SAME_CITY' | translate }}</p>
+        </div>
+      }
+      @if (p.skippedHours.length) {
+        <div class="ft-alert ft-alert--info tz__note">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faForwardStep"
+            aria-hidden="true"
+          />
+          <p>
+            {{ 'TIMEZONE.DST_SKIPPED_NOTE' | translate: { city: sourceName() } }}
+          </p>
+        </div>
+      }
+      @if (p.repeatedHours.length) {
+        <div class="ft-alert ft-alert--info tz__note">
+          <fa-icon class="ft-alert__icon" [icon]="icons.faRepeat" aria-hidden="true" />
+          <p>
+            {{ 'TIMEZONE.DST_REPEATED_NOTE' | translate: { city: sourceName() } }}
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="ft-panel tz__suggestions" aria-labelledby="tz-suggestions-title">
+      <div class="tz__section-head">
+        <h2 class="ft-panel__title" id="tz-suggestions-title">
+          {{ 'TIMEZONE.SUGGESTIONS_TITLE' | translate }}
+        </h2>
+        <p class="ft-panel__sub">{{ 'TIMEZONE.SUGGESTIONS_HINT' | translate }}</p>
+      </div>
+
+      <ol class="tz__slots" role="list">
+        @for (slot of p.suggestions; track slot.sourceHour; let rank = $index) {
+          <li class="tz__slot" [class.tz__slot--both]="slot.status === 'both'">
+            <span class="tz__rank" aria-hidden="true">{{ rank + 1 }}</span>
+            <span class="ft-sr-only">
+              {{ 'TIMEZONE.SUGGESTION_RANK' | translate: { rank: rank + 1 } }}
+            </span>
+
+            <div class="tz__slot-body">
+              <div class="tz__slot-times">
+                <span class="tz__slot-place">
+                  <span class="ft-mono tz__slot-time">{{ slot.sourceLabel }}</span>
+                  <span class="tz__slot-city">{{ sourceName() }}</span>
+                </span>
+                <fa-icon
+                  class="tz__slot-arrow"
+                  [icon]="icons.faArrowRight"
+                  aria-hidden="true"
+                />
+                <span class="tz__slot-place">
+                  <span class="ft-mono tz__slot-time">{{ slot.destinationLabel }}</span>
+                  <span class="tz__slot-city">{{ destinationName() }}</span>
+                  @if (slot.dayDelta !== 0) {
+                    <span class="ft-chip tz__day-chip">{{
+                      dayKey(slot.dayDelta) | translate
+                    }}</span>
+                  }
+                </span>
+              </div>
+
+              <div class="tz__slot-meta">
+                <span [class]="'ft-chip tz__status ' + chipClass(slot.status)">
+                  <fa-icon [icon]="statusIcon(slot.status)" aria-hidden="true" />
+                  {{ statusKey(slot.status) | translate: statusParams(slot.status) }}
+                </span>
+                <span class="ft-hint ft-mono">{{
+                  'TIMEZONE.PENALTY' | translate: { points: slot.penalty }
+                }}</span>
+              </div>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <details class="ft-panel tz__details">
+      <summary class="tz__details-summary">
+        <span class="tz__details-title">
+          <fa-icon [icon]="icons.faCalendarDay" aria-hidden="true" />
+          {{ 'TIMEZONE.DETAILS_TITLE' | translate }}
+        </span>
+        <fa-icon class="tz__chevron" [icon]="icons.faChevronDown" aria-hidden="true" />
+      </summary>
+
+      <div class="tz__table-wrap">
+        <table class="tz__table">
+          <caption class="ft-sr-only">
+            {{
+              'TIMEZONE.TABLE_CAPTION'
+                | translate
+                  : {
+                      source: sourceName(),
+                      destination: destinationName(),
+                      date: dateLabel(),
+                    }
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                {{ 'TIMEZONE.COL_SOURCE' | translate: { city: sourceName() } }}
+              </th>
+              <th scope="col">
+                {{
+                  'TIMEZONE.COL_DESTINATION' | translate: { city: destinationName() }
+                }}
+              </th>
+              <th scope="col">{{ 'TIMEZONE.COL_STATUS' | translate }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of p.rows; track row.sourceHour) {
+              <tr
+                class="tz__row"
+                [class.tz__row--both]="row.status === 'both'"
+                [class.tz__row--skipped]="row.status === 'skipped'"
+              >
+                <th scope="row" class="tz__cell tz__cell--time">
+                  <span
+                    class="ft-mono tz__time"
+                    [class.tz__time--missing]="!row.exists"
+                  >
+                    {{ row.sourceLabel }}
+                  </span>
+                  @if (row.ambiguous) {
+                    <span class="tz__repeat">
+                      <fa-icon [icon]="icons.faRepeat" aria-hidden="true" />
+                      {{ 'TIMEZONE.REPEATED_TAG' | translate }}
+                    </span>
+                  }
+                </th>
+                <td class="tz__cell tz__cell--time">
+                  <span class="ft-mono tz__time">{{ row.destinationLabel }}</span>
+                  @if (row.exists) {
+                    <span class="tz__day" [class.tz__day--shift]="row.dayDelta !== 0">{{
+                      dayKey(row.dayDelta) | translate
+                    }}</span>
+                  }
+                </td>
+                <td class="tz__cell tz__cell--status">
+                  <span [class]="'ft-chip tz__status ' + chipClass(row.status)">
+                    <fa-icon [icon]="statusIcon(row.status)" aria-hidden="true" />
+                    {{ statusKey(row.status) | translate: statusParams(row.status) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  }
+</app-tool-shell>

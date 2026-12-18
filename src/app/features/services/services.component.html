@@ -1,5 +1,9 @@
 <section class="ft-section" aria-labelledby="services-title">
   <div class="ft-container">
+    <p class="ft-eyebrow services__eyebrow">
+      <span class="ft-pulse-dot" aria-hidden="true"></span>
+      {{ 'HOME.SERVICES_EYEBROW' | translate }}
+    </p>
     <h1 id="services-title" class="ft-section__title">
       {{ 'HOME.SERVICES_TITLE' | translate }}
     </h1>
@@ -30,6 +34,22 @@
           </div>
         </article>
       }
+    </div>
+
+    <div class="services__callout ft-panel">
+      <div>
+        <p class="ft-eyebrow">{{ 'HOME.SERVICES_AI_CTA_EYEBROW' | translate }}</p>
+        <h2 class="services__callout-title">
+          {{ 'HOME.SERVICES_AI_CTA_TITLE' | translate }}
+        </h2>
+        <p class="services__callout-text">
+          {{ 'HOME.SERVICES_AI_CTA_TEXT' | translate }}
+        </p>
+      </div>
+      <a class="ft-btn ft-btn--primary" routerLink="/contact">
+        {{ 'HOME.SERVICES_AI_CTA_BUTTON' | translate }}
+        <fa-icon [icon]="icons.faArrowRight" aria-hidden="true" />
+      </a>
     </div>
   </div>
 </section>

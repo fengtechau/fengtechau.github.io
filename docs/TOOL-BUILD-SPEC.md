@@ -1,7 +1,7 @@
 # Free-tool build spec
 
 Every page under `src/app/features/` that ships a free tool follows this spec.
-It exists so twelve independently built tools still read as one product.
+It exists so fifteen independently built tools still read as one product.
 
 ## 0. Ground rules
 

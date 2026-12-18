@@ -1,6 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
+  faArrowRight,
   faClipboardCheck,
   faCloud,
   faComments,
@@ -37,12 +39,14 @@ interface ProcessStep {
 @Component({
   selector: 'app-services',
   standalone: true,
-  imports: [FontAwesomeModule, TranslatePipe],
+  imports: [RouterLink, FontAwesomeModule, TranslatePipe],
   templateUrl: './services.component.html',
   styleUrl: './services.component.scss',
 })
 export class ServicesComponent implements OnInit {
   private readonly seo = inject(SeoService);
+
+  protected readonly icons = { faArrowRight };
 
   protected readonly services: ServiceItem[] = [
     {

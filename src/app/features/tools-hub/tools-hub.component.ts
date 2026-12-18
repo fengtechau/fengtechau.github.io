@@ -3,18 +3,22 @@ import { RouterLink } from '@angular/router';
 import { FontAwesomeModule } from '@fortawesome/angular-fontawesome';
 import {
   faArrowRight,
+  faBolt,
   faMagnifyingGlass,
+  faRotateLeft,
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 
 import { SeoService } from '../../core/services/seo.service';
+import { clearRecentTools, readRecentTools } from '../../core/tools/recent-tools';
 import {
   TOOLS,
   TOOL_CATEGORIES,
   ToolCategory,
   ToolDefinition,
+  findTool,
 } from '../../core/tools/tool-registry';
 
 type CategoryFilter = ToolCategory | 'all';
@@ -26,6 +30,11 @@ interface ToolGroup {
   readonly tone: string;
   readonly icon: IconDefinition;
   readonly tools: readonly ToolDefinition[];
+}
+
+interface QuickPick {
+  readonly tool: ToolDefinition;
+  readonly hintKey: string;
 }
 
 /**
@@ -50,12 +59,24 @@ export class ToolsHubComponent implements OnInit {
     faMagnifyingGlass,
     faXmark,
     faArrowRight,
+    faRotateLeft,
+    faBolt,
   };
 
   readonly query = signal('');
   readonly category = signal<CategoryFilter>('all');
+  readonly recentTools = signal<readonly ToolDefinition[]>([]);
 
   readonly categories = TOOL_CATEGORIES;
+  readonly toolCount = TOOLS.length;
+  readonly newCount = TOOLS.filter((tool) => tool.isNew).length;
+
+  /** Three deliberately chosen entry points for common jobs. */
+  readonly quickPicks: readonly QuickPick[] = [
+    { tool: findTool('redact'), hintKey: 'TOOLS_HUB.QUICK1_HINT' },
+    { tool: findTool('timezone'), hintKey: 'TOOLS_HUB.QUICK2_HINT' },
+    { tool: findTool('gst'), hintKey: 'TOOLS_HUB.QUICK3_HINT' },
+  ];
 
   /**
    * Search index built from the *translated* name and blurb plus the
@@ -122,6 +143,7 @@ export class ToolsHubComponent implements OnInit {
 
   ngOnInit(): void {
     this.seo.setPage('TOOLS_HUB.PAGE_TITLE', 'SHELL.META_DESCRIPTION');
+    this.recentTools.set(readRecentTools());
   }
 
   onQueryInput(event: Event): void {
@@ -130,6 +152,16 @@ export class ToolsHubComponent implements OnInit {
 
   clearQuery(): void {
     this.query.set('');
+  }
+
+  resetFilters(): void {
+    this.query.set('');
+    this.category.set('all');
+  }
+
+  clearRecent(): void {
+    clearRecentTools();
+    this.recentTools.set([]);
   }
 
   setCategory(id: CategoryFilter): void {

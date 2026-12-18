@@ -28,72 +28,81 @@
   // `--ft-brand` is the fill/large-text colour; `--ft-brand-text` is the
   // darker variant guaranteed to clear 4.5:1 on `--ft-brand-soft` and on
   // white, so brand-coloured *body* text never fails WCAG 1.4.3.
-  --ft-brand: #2f6ae8;
-  --ft-brand-hover: #1f55c9;
-  --ft-brand-active: #17439f;
-  --ft-brand-text: #2559cc;
-  --ft-brand-soft: #e9f0ff;
+  --ft-brand: #245bd6;
+  --ft-brand-hover: #1b4bc0;
+  --ft-brand-active: #143b94;
+  --ft-brand-text: #1e4fc2;
+  --ft-brand-soft: #e9efff;
   --ft-brand-contrast: #ffffff;
   // Neon green stays for dots, hairlines and glows; text uses the darker mix.
-  --ft-accent: #00bfa5;
-  --ft-accent-strong: #087a69;
-  --ft-accent-soft: #ddf7f1;
-  --ft-violet: #7c3aed;
-  --ft-violet-soft: #f2e9fe;
+  --ft-accent: #00b8a2;
+  --ft-accent-strong: #087665;
+  --ft-accent-soft: #ddf5ee;
+  --ft-violet: #6d3bdc;
+  --ft-violet-soft: #f1eafe;
 
-  // -- Neutrals ---------------------------------------------
-  --ft-bg: #f5f7fc;
-  --ft-surface: #ffffff;
-  --ft-surface-alt: #f7f9fd;
-  --ft-surface-sunken: #eef2f9;
-  --ft-surface-raised: #ffffff;
-  --ft-text: #0d1526;
-  --ft-text-secondary: #46566e;
-  // 5.16:1 on white, 4.81:1 on `--ft-bg` — the previous #71808f was 4.05:1.
-  --ft-text-muted: #5f6f80;
-  --ft-border: #e3e9f2;
-  --ft-border-strong: #c9d4e4;
-  --ft-header-bg: rgba(255, 255, 255, 0.82);
+  // -- Neutrals — warm porcelain rather than cold blue-grey ----
+  --ft-bg: #f5f4ef;
+  --ft-surface: #fffefb;
+  --ft-surface-alt: #f0f1eb;
+  --ft-surface-sunken: #ecefe9;
+  --ft-surface-raised: #fffefb;
+  --ft-text: #111a21;
+  --ft-text-secondary: #41525d;
+  // 5.51:1 on surface, 5.05:1 on bg, 4.79:1 on sunken.
+  --ft-text-muted: #586b76;
+  --ft-border: #dfe5df;
+  --ft-border-strong: #becbc5;
+  --ft-header-bg: rgba(255, 254, 251, 0.84);
   --ft-backdrop: rgba(11, 18, 32, 0.34);
 
   // -- Translucent surface layers ---------------------------
-  --ft-glass-bg: rgba(255, 255, 255, 0.76);
-  --ft-glass-bg-strong: rgba(255, 255, 255, 0.93);
-  --ft-glass-border: rgba(13, 21, 38, 0.08);
+  --ft-glass-bg: rgba(255, 254, 251, 0.78);
+  --ft-glass-bg-strong: rgba(255, 254, 251, 0.94);
+  --ft-glass-border: rgba(17, 26, 33, 0.09);
   --ft-glass-blur: 16px;
 
   // -- Backdrops (blueprint / HUD lines) --------------------
-  --ft-grid-line: rgba(47, 106, 232, 0.1);
-  --ft-halo-anchor: radial-gradient(circle, rgba(47, 106, 232, 0.22), transparent 70%);
-  --ft-halo-accent: radial-gradient(circle, rgba(0, 191, 165, 0.2), transparent 70%);
+  --ft-grid-line: rgba(36, 91, 214, 0.09);
+  --ft-halo-anchor: radial-gradient(circle, rgba(36, 91, 214, 0.2), transparent 70%);
+  --ft-halo-accent: radial-gradient(circle, rgba(0, 184, 162, 0.2), transparent 70%);
 
   // Aurora mesh — the signature "AI product" backdrop.
   --ft-aurora:
-    radial-gradient(46% 60% at 12% 4%, rgba(47, 106, 232, 0.18), transparent 68%),
-    radial-gradient(38% 52% at 88% 12%, rgba(124, 58, 237, 0.14), transparent 66%),
-    radial-gradient(52% 62% at 62% 96%, rgba(0, 191, 165, 0.14), transparent 70%);
+    radial-gradient(46% 60% at 12% 4%, rgba(36, 91, 214, 0.16), transparent 68%),
+    radial-gradient(38% 52% at 88% 12%, rgba(109, 59, 220, 0.12), transparent 66%),
+    radial-gradient(52% 62% at 62% 96%, rgba(0, 184, 162, 0.13), transparent 70%);
 
   // Film grain, painted above gradients to remove banding.
   --ft-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   --ft-noise-opacity: 0.035;
 
   // -- HUD frames -------------------------------------------
-  --ft-frame-line: rgba(47, 106, 232, 0.26);
-  --ft-scan-line: rgba(47, 106, 232, 0.14);
+  --ft-frame-line: rgba(36, 91, 214, 0.26);
+  --ft-scan-line: rgba(36, 91, 214, 0.14);
 
   // -- Glows ------------------------------------------------
-  --ft-glow-brand: 0 14px 34px -16px rgba(47, 106, 232, 0.5);
-  --ft-glow-accent: 0 14px 34px -16px rgba(0, 191, 165, 0.45);
-  --ft-glow-violet: 0 14px 34px -16px rgba(124, 58, 237, 0.5);
+  --ft-glow-brand: 0 14px 34px -16px rgba(36, 91, 214, 0.42);
+  --ft-glow-accent: 0 14px 34px -16px rgba(0, 184, 162, 0.36);
+  --ft-glow-violet: 0 14px 34px -16px rgba(109, 59, 220, 0.42);
 
   // -- Signals & text effects -------------------------------
-  --ft-signal: #00bfa5;
-  --ft-signal-soft: rgba(0, 191, 165, 0.16);
+  --ft-signal: #00b8a2;
+  --ft-signal-soft: rgba(0, 184, 162, 0.16);
   // Signal-coloured type needs the darker mix; the neon fails as text.
-  --ft-signal-text: #0d7d6c;
-  --ft-gradient-text: linear-gradient(100deg, #17439f 0%, #2f6ae8 46%, #0d7d6c 100%);
-  --ft-gradient-brand: linear-gradient(135deg, #2f6ae8 0%, #17439f 100%);
-  --ft-gradient-accent: linear-gradient(135deg, #0d7d6c 0%, #087a69 100%);
+  --ft-signal-text: #087665;
+  --ft-gradient-text: linear-gradient(100deg, #143b94 0%, #245bd6 46%, #087665 100%);
+  --ft-gradient-brand: linear-gradient(135deg, #245bd6 0%, #143b94 100%);
+  --ft-gradient-accent: linear-gradient(135deg, #087665 0%, #076b5b 100%);
+
+  // -- Inverted AI feature panel (always dark, in both series) -
+  --ft-ink-surface: #0f1b31;
+  --ft-ink-surface-raised: #172643;
+  --ft-ink-text: #f4f7ff;
+  --ft-ink-text-muted: #bfcbe0;
+  --ft-ink-border: rgba(255, 255, 255, 0.14);
+  --ft-ink-accent: #72e5d1;
+  --ft-ink-glow: rgba(109, 155, 255, 0.28);
 
   // -- Feedback ---------------------------------------------
   --ft-danger: #c62f39;
@@ -119,6 +128,8 @@
   --ft-font-mono:
     'Geist Mono', ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas,
     'Liberation Mono', monospace;
+  --ft-font-display:
+    'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
 
   // Fluid type scale — one ramp, no per-component font-size guesswork.
   --ft-text-2xs: 0.7rem;
@@ -164,7 +175,7 @@
   --ft-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.6);
 
   // -- Focus & motion ---------------------------------------
-  --ft-focus-ring: 0 0 0 3px rgba(47, 106, 232, 0.32);
+  --ft-focus-ring: 0 0 0 3px rgba(36, 91, 214, 0.3);
   --ft-focus-ring-inset: inset 0 0 0 1px var(--ft-surface);
   --ft-focus-outline: 2px solid var(--ft-brand);
   --ft-transition: 160ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -283,6 +294,14 @@
   --ft-focus-ring: 0 0 0 3px rgba(109, 155, 255, 0.38);
   --ft-focus-ring-inset: inset 0 0 0 1px var(--ft-surface);
   --ft-focus-outline: 2px solid var(--ft-brand);
+  // The AI feature panel is deliberately dark in both series.
+  --ft-ink-surface: #0c1527;
+  --ft-ink-surface-raised: #13213a;
+  --ft-ink-text: #f1f5fe;
+  --ft-ink-text-muted: #bfcbe0;
+  --ft-ink-border: rgba(160, 190, 255, 0.18);
+  --ft-ink-accent: #7ae8d5;
+  --ft-ink-glow: rgba(109, 155, 255, 0.22);
 }
 
 // ------------------------------------------------------------
@@ -423,11 +442,12 @@ img {
   margin: 0 0 8px;
   font-size: var(--ft-text-3xl);
   letter-spacing: var(--ft-tracking-tight);
+  line-height: 1.08;
 }
 
 .ft-section__lead {
   margin: 0 0 26px;
-  color: var(--ft-text-muted);
+  color: var(--ft-text-secondary);
   max-width: 62ch;
   font-size: var(--ft-text-lg);
   line-height: var(--ft-leading-snug);
@@ -535,7 +555,7 @@ kbd.ft-kbd {
   min-height: 40px;
   padding: 9px 18px;
   border: 1px solid transparent;
-  border-radius: var(--ft-radius-md);
+  border-radius: var(--ft-radius-full);
   background: var(--ft-brand);
   color: var(--ft-brand-contrast);
   font-size: var(--ft-text-sm);
@@ -1379,16 +1399,15 @@ kbd.ft-kbd {
 .ft-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 14px;
-  border: 1px solid var(--ft-glass-border);
-  border-radius: var(--ft-radius-full);
-  background: var(--ft-glass-bg);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--ft-text-secondary);
   font-family: var(--ft-font-mono);
   font-size: var(--ft-text-2xs);
   font-weight: 600;
-  letter-spacing: var(--ft-tracking-wide);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
@@ -1422,6 +1441,22 @@ kbd.ft-kbd {
   background-clip: text;
   color: transparent;
   -webkit-text-fill-color: transparent;
+}
+
+// Editorial italic for a short, deliberate part of the English hero headline.
+// Chinese keeps its own sans-serif voice rather than borrowing Latin italics.
+.ft-display-accent {
+  font-family: var(--ft-font-display);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+html[lang='zh'] .ft-display-accent {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+  letter-spacing: inherit;
 }
 
 // Tone-tinted icon chips (blue / green / orange / violet)

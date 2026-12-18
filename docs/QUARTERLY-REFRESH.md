@@ -68,14 +68,15 @@ business can supply. Do **not** invent values for them.
 
 ## 4. Roadmap ideas, roughly in value order
 
-- **Offline support (PWA).** Every tool already runs without a server, so a
-  service worker would let all twelve work with no connection and be
+- **Offline support (PWA).** Almost every tool already runs without a server, so
+  a service worker would let all fifteen work with no connection and be
   installable. Highest-value thing not yet done.
 - **A logo in the centre of generated QR codes**, with the error-correction
   level raised to compensate.
 - **Multi-file image compression** with a "download all" step.
-- **Timezone / meeting-time planner** — Sydney-centric, `Intl` only.
-- **Text diff / compare** for pasted blocks.
+- **Sensitive text scrubber: custom terms.** Let visitors add their own client
+  names, project codes or account formats in addition to the built-in
+  detectors, and consider IPv6 support.
 - **Markdown preview** — needs a parser, so weigh the bundle cost.
 - **Per-tool `<h1>`/description copy review** once the Chinese tool strings
   have been through a native speaker.
@@ -127,9 +128,10 @@ knowing before you "fix" a report:
 
 ### Fonts
 
-The site loads **Geist** and **Geist Mono** from Google Fonts (`index.html`).
-Chinese falls back to the system stack (`PingFang SC`, `Microsoft YaHei`,
-`Noto Sans SC`) — do not add a CJK webfont: the download cost dwarfs the gain.
+The site loads **Geist**, **Geist Mono** and **Instrument Serif** (Latin display
+italic only) from Google Fonts (`index.html`). Chinese falls back to the system
+stack (`PingFang SC`, `Microsoft YaHei`, `Noto Sans SC`) — do not add a CJK
+webfont: the download cost dwarfs the gain.
 
 ---
 
@@ -196,3 +198,4 @@ session in this workspace.
 | Date | Scope | Notes |
 | --- | --- | --- |
 | 2026-10 | Full refresh | First run of this playbook. Rebuilt the design system on WCAG-AA-verified tokens with a modern type scale (Geist / Geist Mono), an aurora-and-grain backdrop and a control kit; added the tools index, a Ctrl/⌘ + K command palette, a scroll-progress hairline, scroll-driven reveals, View Transitions, container queries, `prefers-contrast` support and opaque focus rings; rewrote all EN and ZH copy; grew the tool set from 3 to 12 (subnet, password, encode, JSON, hash, QR, contrast, image, GST/ABN); added `llms.txt`, structured data, `robots.txt`, `sitemap.xml` and a deep-link `404.html`; replaced the hand-rolled modal with a native `<dialog>`; migrated the shell, every tool page and all four company pages onto the design system and the shared tool shell; fixed a real mobile header overflow at 320–414 px. Verification: 449 unit tests, eslint and prettier clean, production build inside budget, and a Playwright + axe pass over 17 routes × two themes × two languages at 320–1920 px with no accessibility violations and no horizontal overflow. |
+| 2026-12 | Quarterly refresh | Recentred the EN/ZH story on practical AI: a new hero, an invoice-intake example, three concrete workflow use cases with guardrails, and rewritten services, process, about, FAQ and contact copy that separates what AI can do from what still needs a person. Visual refresh: warm porcelain light series, Instrument Serif display accents, a calmer open stat rail, simplified eyebrows and pill buttons, an editorial AI feature panel and a restructured tools hub. Added three tools — Sydney meeting planner (DST-safe, opens on the next weekday), sensitive text scrubber for AI prompts (emails, phones, Luhn-valid cards, validated ABNs, IPv4) and text compare — taking the registry to 15; the hub gained Start-here shortcuts, New badges, local-only trust chips and per-browser recent tools. Updated meta/JSON-LD, `llms.txt`, sitemap, README and tool docs. Verification: 714 unit tests, production build (548.92 kB raw / 140.93 kB estimated initial), ESLint and Prettier clean, all checked text tokens ≥4.5:1, 69 Playwright interaction checks, screenshots plus axe across 20 routes with no violations, and no horizontal overflow at 320–1920 px. Owner-input gaps (ABN, price signal, guarantee terms, business hours, defined service boundary) remain open. |

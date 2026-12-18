@@ -1,0 +1,184 @@
+<app-tool-shell toolId="redact">
+  <div class="ft-tool__split ft-tool__split--aside">
+    <section class="ft-panel ft-stack" aria-labelledby="redact-source-title">
+      <div>
+        <h2 class="ft-panel__title" id="redact-source-title">
+          {{ 'REDACT.SOURCE_TITLE' | translate }}
+        </h2>
+        <p class="ft-panel__sub">{{ 'REDACT.SOURCE_SUB' | translate }}</p>
+      </div>
+
+      <div class="ft-field">
+        <div class="ft-spread">
+          <label class="ft-label" for="redact-source">
+            {{ 'REDACT.SOURCE_LABEL' | translate }}
+          </label>
+          <span class="ft-hint ft-mono">
+            {{ 'REDACT.CHAR_COUNT' | translate: { count: charCount() } }}
+          </span>
+        </div>
+        <textarea
+          id="redact-source"
+          class="ft-textarea redact__input"
+          rows="10"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          aria-describedby="redact-source-hint"
+          [attr.placeholder]="'REDACT.SOURCE_PLACEHOLDER' | translate"
+          [value]="source()"
+          (input)="onSourceInput($event)"
+        ></textarea>
+
+        <div class="ft-row redact__actions">
+          <button
+            type="button"
+            class="ft-btn ft-btn--secondary ft-btn--sm"
+            (click)="loadExample()"
+          >
+            <fa-icon [icon]="icons.faWandMagicSparkles" aria-hidden="true" />
+            {{ 'REDACT.LOAD_EXAMPLE' | translate }}
+          </button>
+          <button
+            type="button"
+            class="ft-btn ft-btn--ghost ft-btn--sm"
+            [disabled]="!hasSource()"
+            (click)="clear()"
+          >
+            <fa-icon [icon]="icons.faEraser" aria-hidden="true" />
+            {{ 'REDACT.CLEAR' | translate }}
+          </button>
+        </div>
+
+        <p class="ft-hint redact__privacy" id="redact-source-hint">
+          <fa-icon [icon]="icons.faShieldHalved" aria-hidden="true" />
+          <span>{{ 'REDACT.PRIVACY_NOTE' | translate }}</span>
+        </p>
+      </div>
+
+      <fieldset class="redact__fieldset">
+        <legend class="ft-label redact__legend">
+          {{ 'REDACT.CATEGORIES_LEGEND' | translate }}
+        </legend>
+        <div class="redact__fieldset-body">
+          <p class="ft-hint redact__hint" id="redact-categories-hint">
+            {{ 'REDACT.CATEGORIES_HINT' | translate }}
+          </p>
+          <div class="redact__options">
+            @for (category of categories; track category.id) {
+              <label class="ft-check redact__check" [for]="'redact-cat-' + category.id">
+                <input
+                  type="checkbox"
+                  [id]="'redact-cat-' + category.id"
+                  [checked]="options()[category.id]"
+                  aria-describedby="redact-categories-hint"
+                  (change)="onCategoryChange(category.id, $event)"
+                />
+                <span>{{ category.labelKey | translate }}</span>
+              </label>
+            }
+          </div>
+          <p class="ft-hint redact__hint">
+            {{ 'REDACT.PLACEHOLDER_HINT' | translate }}
+          </p>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="ft-panel ft-stack" aria-labelledby="redact-result-title">
+      <div class="ft-panel__head redact__panel-head">
+        <div>
+          <h2 class="ft-panel__title" id="redact-result-title">
+            {{ 'REDACT.RESULT_TITLE' | translate }}
+          </h2>
+          <p class="ft-panel__sub">{{ 'REDACT.RESULT_SUB' | translate }}</p>
+        </div>
+        <button
+          type="button"
+          class="ft-btn ft-btn--primary ft-btn--sm"
+          [disabled]="!canCopy()"
+          (click)="copyResult()"
+        >
+          <fa-icon
+            [icon]="copied() ? icons.faCheck : icons.faCopy"
+            aria-hidden="true"
+          />
+          {{ (copied() ? 'REDACT.COPIED' : 'REDACT.COPY') | translate }}
+        </button>
+      </div>
+
+      @if (tooLong()) {
+        <div class="ft-alert ft-alert--danger" role="alert">
+          <fa-icon
+            class="ft-alert__icon"
+            [icon]="icons.faTriangleExclamation"
+            aria-hidden="true"
+          />
+          <div>
+            <strong>{{ 'REDACT.TOO_LONG_TITLE' | translate }}</strong>
+            <p class="redact__alert-text">
+              {{ 'REDACT.TOO_LONG_BODY' | translate: { limit: maxLength } }}
+            </p>
+          </div>
+        </div>
+      } @else {
+        <!-- The live total below is the announcement; the output itself is not
+             a live region, or every keystroke would be read back in full. -->
+        <output
+          class="ft-output redact__output"
+          aria-labelledby="redact-result-title"
+          aria-live="off"
+          [class.redact__output--empty]="!hasSource()"
+          >{{
+            hasSource() ? result().text : ('REDACT.EMPTY_OUTPUT' | translate)
+          }}</output
+        >
+
+        <div class="redact__summary">
+          <div class="ft-spread">
+            <h3 class="ft-label redact__summary-title">
+              {{ 'REDACT.SUMMARY_TITLE' | translate }}
+            </h3>
+            <p class="redact__total" role="status" aria-live="polite">
+              {{ 'REDACT.TOTAL' | translate: { count: result().total } }}
+            </p>
+          </div>
+
+          @if (hasSource() && result().total === 0) {
+            <p class="ft-alert ft-alert--info redact__zero">
+              {{
+                (anyEnabled() ? 'REDACT.ZERO_NOTE' : 'REDACT.ALL_OFF_NOTE') | translate
+              }}
+            </p>
+          }
+
+          <dl class="ft-kv redact__counts">
+            @for (row of summary(); track row.id) {
+              <div class="ft-kv__row">
+                <dt class="ft-kv__key">{{ row.labelKey | translate }}</dt>
+                <dd
+                  class="ft-kv__value ft-mono"
+                  [class.redact__count--zero]="row.count === 0"
+                >
+                  {{ row.count }}
+                </dd>
+              </div>
+            }
+          </dl>
+        </div>
+      }
+    </section>
+  </div>
+
+  <div class="ft-alert ft-alert--warning redact__warning">
+    <fa-icon
+      class="ft-alert__icon"
+      [icon]="icons.faTriangleExclamation"
+      aria-hidden="true"
+    />
+    <div>
+      <strong>{{ 'REDACT.LIMITS_TITLE' | translate }}</strong>
+      <p class="redact__alert-text">{{ 'REDACT.LIMITS_BODY' | translate }}</p>
+    </div>
+  </div>
+</app-tool-shell>

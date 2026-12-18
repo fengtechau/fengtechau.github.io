@@ -7,10 +7,43 @@
 /* ------------------------------------------------------------
    Services grid
    ------------------------------------------------------------ */
+.services__eyebrow {
+  margin-bottom: 16px;
+}
+
 .services__grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 18px;
+}
+
+.services__callout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px 36px;
+  margin-top: 24px;
+  padding: 26px 28px;
+  background:
+    radial-gradient(circle at 92% 10%, var(--ft-accent-soft), transparent 38%),
+    var(--ft-surface);
+}
+
+.services__callout > div {
+  max-width: 68ch;
+}
+
+.services__callout-title {
+  margin: 9px 0 7px;
+  font-size: var(--ft-text-xl);
+}
+
+.services__callout-text {
+  margin: 0;
+  color: var(--ft-text-secondary);
+  font-size: var(--ft-text-sm);
+  line-height: 1.6;
 }
 
 /* Chrome comes from `.ft-card`; the image keeps the card's padding at zero. */

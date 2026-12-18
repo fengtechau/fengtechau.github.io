@@ -95,6 +95,21 @@ export const routes: Routes = [
       import('./features/gst/gst.component').then((m) => m.GstComponent),
   },
   {
+    path: 'timezone',
+    loadComponent: () =>
+      import('./features/timezone/timezone.component').then((m) => m.TimezoneComponent),
+  },
+  {
+    path: 'redact',
+    loadComponent: () =>
+      import('./features/redact/redact.component').then((m) => m.RedactComponent),
+  },
+  {
+    path: 'diff',
+    loadComponent: () =>
+      import('./features/diff/diff.component').then((m) => m.DiffComponent),
+  },
+  {
     path: 'metronome',
     loadComponent: () =>
       import('./features/metronome/metronome.component').then(

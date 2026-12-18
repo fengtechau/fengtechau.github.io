@@ -1,5 +1,7 @@
 import {
   faCalculator,
+  faClock,
+  faCodeCompare,
   faCode,
   faEthernet,
   faFont,
@@ -12,6 +14,7 @@ import {
   faQrcode,
   faRightLeft,
   faTableCells,
+  faUserShield,
   faWandMagicSparkles,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
@@ -35,6 +38,9 @@ export type ToolId =
   | 'image'
   | 'qrcode'
   | 'gst'
+  | 'timezone'
+  | 'redact'
+  | 'diff'
   | 'metronome';
 
 export type ToolCategory = 'network' | 'everyday' | 'developer' | 'design' | 'music';
@@ -58,6 +64,10 @@ export interface ToolDefinition {
   readonly keywords: string;
   /** Shown in the home-page bento, largest first. */
   readonly featured?: boolean;
+  /** Marks a tool added in the most recent quarterly refresh. */
+  readonly isNew?: boolean;
+  /** True when the tool needs a third-party request (currently only IP lookup). */
+  readonly needsNetwork?: boolean;
 }
 
 export interface ToolCategoryDefinition {
@@ -122,7 +132,7 @@ export const TOOLS: readonly ToolDefinition[] = [
     tone: 'blue',
     keywords:
       'ip address ipv4 ipv6 isp lookup my ip geo location public wan what is my ip',
-    featured: true,
+    needsNetwork: true,
   },
   {
     id: 'subnet',
@@ -135,7 +145,6 @@ export const TOOLS: readonly ToolDefinition[] = [
     tone: 'green',
     keywords:
       'subnet cidr netmask mask prefix gateway broadcast wildcard vlsm vlan ipv4 calculator network address host range',
-    featured: true,
   },
   {
     id: 'qrcode',
@@ -148,7 +157,6 @@ export const TOOLS: readonly ToolDefinition[] = [
     tone: 'violet',
     keywords:
       'qr code generator wifi vcard business card url svg png download menu contactless qrcode',
-    featured: true,
   },
   {
     id: 'image',
@@ -235,6 +243,34 @@ export const TOOLS: readonly ToolDefinition[] = [
       'colour color contrast checker wcag accessibility aa aaa ratio luminance hex rgb readable text contrast',
   },
   {
+    id: 'redact',
+    path: '/redact',
+    labelKey: 'CATALOG.REDACT.LABEL',
+    descKey: 'CATALOG.REDACT.DESC',
+    ariaKey: 'CATALOG.REDACT.ARIA',
+    category: 'everyday',
+    icon: faUserShield,
+    tone: 'violet',
+    keywords:
+      'redact redaction privacy scrub scrubber anonymise anonymize pii personal information ai prompt safe share mask sensitive email phone card abn ip',
+    featured: true,
+    isNew: true,
+  },
+  {
+    id: 'timezone',
+    path: '/timezone',
+    labelKey: 'CATALOG.TIMEZONE.LABEL',
+    descKey: 'CATALOG.TIMEZONE.DESC',
+    ariaKey: 'CATALOG.TIMEZONE.ARIA',
+    category: 'everyday',
+    icon: faClock,
+    tone: 'blue',
+    keywords:
+      'time zone timezone world clock meeting planner overlap sydney converter dst daylight saving schedule call australia',
+    featured: true,
+    isNew: true,
+  },
+  {
     id: 'gst',
     path: '/gst',
     labelKey: 'CATALOG.GST.LABEL',
@@ -245,6 +281,20 @@ export const TOOLS: readonly ToolDefinition[] = [
     tone: 'green',
     keywords:
       'gst australia tax invoice abn acn business number validator 10 percent inclusive exclusive calculator bas',
+    featured: true,
+  },
+  {
+    id: 'diff',
+    path: '/diff',
+    labelKey: 'CATALOG.DIFF.LABEL',
+    descKey: 'CATALOG.DIFF.DESC',
+    ariaKey: 'CATALOG.DIFF.ARIA',
+    category: 'developer',
+    icon: faCodeCompare,
+    tone: 'orange',
+    keywords:
+      'diff compare text changes revisions drafts contracts patch check differences lines before after',
+    isNew: true,
   },
   {
     id: 'metronome',

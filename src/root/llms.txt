@@ -1,7 +1,8 @@
 # FengTech
 
 > FengTech Pty Ltd is a small IT services firm based in Sydney, Australia.
-> We build websites and web apps, apply AI and automation to repetitive work,
+> We build practical AI workflows around one repetitive task at a time, with
+> human review where mistakes are costly. We also build websites and web apps,
 > design and tune databases, run cloud and DevOps work, repair computers and
 > networks, and provide ongoing IT support. On-site work covers Greater
 > Sydney; software, data and cloud work is done remotely anywhere in
@@ -15,7 +16,7 @@ Website: https://www.fengtech.com.au/
 
 - [Services overview](https://www.fengtech.com.au/services): The six things FengTech does — websites and web apps, AI and automation, databases and data, cloud and DevOps, computers and networks, IT support and advice — plus the four-step process from first contact to a tested fix.
 - Websites and web apps: fast, mobile-friendly sites and web apps, designed, built, hosted and maintained in-house. From a one-page site to a customer portal.
-- AI and automation: document and data extraction, assistants, report generation and workflow automation.
+- Practical AI and automation: start with one repetitive task — document and form extraction, first drafts of quotes and reports, routine customer replies, or handoffs between existing tools. Workflows are built around the client's process with human review and a manual fallback. FengTech will say when a simpler spreadsheet, script or process is the better answer.
 - Databases and data: schema design, migration, tuning, backup and recovery, data pipelines. SQL Server, PostgreSQL, MySQL and managed cloud databases.
 - Cloud and DevOps: deployment, CI/CD, cost reviews and migration on AWS and Azure.
 - Computers and networks: diagnosis and repair of slow machines, failing drives, Wi-Fi and network faults, virus and scam cleanup.
@@ -23,8 +24,9 @@ Website: https://www.fengtech.com.au/
 
 ## Free browser tools
 
-All twelve tools run entirely in the visitor's browser. Nothing typed or
-dropped into them is uploaded, and no account is required.
+All fifteen tools are free and require no account. Fourteen run entirely in
+the visitor's browser; nothing typed or dropped into them is uploaded. The IP
+address lookup asks a third-party service for the connection's public IP.
 
 - [Tools index](https://www.fengtech.com.au/tools): The full list, searchable and grouped by category.
 - [IP address lookup](https://www.fengtech.com.au/ip): Shows the visitor's current public IP address with city, region and network.
@@ -38,6 +40,9 @@ dropped into them is uploaded, and no account is required.
 - [Case converter](https://www.fengtech.com.au/texttools): Converts text between camelCase, snake_case, Title Case, kebab-case and five other formats.
 - [Colour contrast checker](https://www.fengtech.com.au/contrast): WCAG 2.x contrast ratios for any text and background pair, with a suggested accessible alternative.
 - [GST and ABN calculator](https://www.fengtech.com.au/gst): Adds or removes Australian GST at any rate and checks ABN and ACN check digits.
+- [Sydney meeting planner](https://www.fengtech.com.au/timezone): Compares Sydney with another city for a chosen date, shows shared 09:00–17:00 Monday–Friday working hours, suggests practical slots and lists all 24 hours with daylight-saving-aware offsets.
+- [Sensitive text scrubber](https://www.fengtech.com.au/redact): Local first-pass redaction of email addresses, Australian and international phone numbers, Luhn-valid payment cards, validated ABNs and IPv4 addresses before text is pasted into an AI tool or sent elsewhere. Warns that names, addresses and contextual details need manual review.
+- [Text compare](https://www.fengtech.com.au/diff): Line-by-line comparison of two text blocks, highlighting additions and removals with line numbers. Runs locally.
 - [Metronome](https://www.fengtech.com.au/metronome): A sample-accurate practice metronome with accents, subdivisions and saved patterns.
 
 ## Company
@@ -49,4 +54,4 @@ dropped into them is uploaded, and no account is required.
 
 - Every page is a client-rendered Angular application; the content above is the authoritative plain-text summary of what each page offers.
 - FengTech does not sell, rent or share visitor details. The only third-party script on the site is Google Analytics, used for visit counts.
-- Nothing entered into a free tool is transmitted to FengTech or to any third party.
+- Nothing entered into a free tool is transmitted to FengTech. Except for the IP address lookup's request to its third-party lookup service, tool input stays in the browser.

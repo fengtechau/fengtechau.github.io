@@ -25,6 +25,12 @@
         <div class="ft-tool__heading">
           <h1 class="ft-tool__title">{{ tool().labelKey | translate }}</h1>
           <p class="ft-tool__sub">{{ tool().descKey | translate }}</p>
+          @if (runsLocally()) {
+            <span class="ft-chip ft-chip--accent ft-tool__local">
+              <fa-icon [icon]="icons.faLock" aria-hidden="true" />
+              {{ 'TOOL_SHELL.LOCAL_BADGE' | translate }}
+            </span>
+          }
         </div>
       </header>
 
