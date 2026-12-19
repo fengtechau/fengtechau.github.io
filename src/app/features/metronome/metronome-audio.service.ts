@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 
-import { ClickKind, ClickSoundId } from './metronome.models';
+import { ClickKind, DrumVoice, TonalClickSoundId } from './metronome.models';
 
 interface ClickSpec {
   /** Oscillator frequency in Hz. */
@@ -21,7 +21,7 @@ interface SoundProfile {
  * Synthesized click profiles. Accent hierarchy is always audible:
  * downbeat > group accent > normal beat > subdivision.
  */
-const SOUND_PROFILES: Record<ClickSoundId, SoundProfile> = {
+const SOUND_PROFILES: Record<TonalClickSoundId, SoundProfile> = {
   classic: {
     downbeat: { freq: 1900, type: 'square', gain: 0.95, durationMs: 30 },
     accent: { freq: 1450, type: 'square', gain: 0.8, durationMs: 24 },
@@ -45,6 +45,139 @@ const SOUND_PROFILES: Record<ClickSoundId, SoundProfile> = {
     accent: { freq: 740, type: 'square', gain: 0.68, durationMs: 20 },
     main: { freq: 600, type: 'square', gain: 0.52, durationMs: 16 },
     sub: { freq: 440, type: 'square', gain: 0.28, durationMs: 10 },
+  },
+};
+
+interface DrumEnvelope {
+  /** Peak gain after the attack. */
+  gain: number;
+  attackMs: number;
+  /** Optional intermediate level for a longer body before the tail. */
+  bodyGain?: number;
+  bodyMs?: number;
+  durationMs: number;
+}
+
+interface DrumTone extends DrumEnvelope {
+  freq: number;
+  endFreq?: number;
+  /** How long the pitch sweep takes; defaults to the full tone duration. */
+  pitchMs?: number;
+  type: OscillatorType;
+}
+
+interface DrumNoise extends DrumEnvelope {
+  filter: BiquadFilterType;
+  freq: number;
+  q: number;
+}
+
+interface DrumHit {
+  tones: readonly DrumTone[];
+  noises: readonly DrumNoise[];
+}
+
+/**
+ * Original drum-kit voices built entirely from oscillators and filtered
+ * white noise. No recorded samples are loaded, so the kit stays instant,
+ * offline and independent of any third-party audio licence.
+ *
+ * The hi-hat deliberately sits well forward in the mix: a bright high-passed
+ * noise transient plus a resonant band high enough to cut through on small
+ * speakers. There is no rim voice in the kit.
+ */
+const DRUMKIT: Record<DrumVoice, DrumHit> = {
+  kick: {
+    tones: [
+      {
+        freq: 160,
+        endFreq: 52,
+        pitchMs: 85,
+        type: 'sine',
+        gain: 0.38,
+        attackMs: 2,
+        bodyGain: 0.21,
+        bodyMs: 42,
+        durationMs: 170,
+      },
+      {
+        freq: 220,
+        endFreq: 90,
+        pitchMs: 35,
+        type: 'triangle',
+        gain: 0.07,
+        attackMs: 1,
+        durationMs: 42,
+      },
+    ],
+    // A short beater click keeps the kick audible on small phone speakers.
+    noises: [
+      {
+        filter: 'bandpass',
+        freq: 1800,
+        q: 0.8,
+        gain: 0.085,
+        attackMs: 0.5,
+        durationMs: 20,
+      },
+    ],
+  },
+  snare: {
+    tones: [
+      {
+        freq: 210,
+        endFreq: 165,
+        pitchMs: 35,
+        type: 'triangle',
+        gain: 0.22,
+        attackMs: 1,
+        bodyGain: 0.09,
+        bodyMs: 24,
+        durationMs: 95,
+      },
+      {
+        freq: 335,
+        endFreq: 290,
+        pitchMs: 28,
+        type: 'sine',
+        gain: 0.07,
+        attackMs: 1,
+        durationMs: 65,
+      },
+    ],
+    noises: [
+      {
+        filter: 'highpass',
+        freq: 1300,
+        q: 0.7,
+        gain: 0.27,
+        attackMs: 1,
+        durationMs: 115,
+      },
+    ],
+  },
+  hihat: {
+    tones: [],
+    noises: [
+      {
+        filter: 'highpass',
+        freq: 5600,
+        q: 0.65,
+        gain: 0.3,
+        attackMs: 0.5,
+        bodyGain: 0.15,
+        bodyMs: 10,
+        durationMs: 72,
+      },
+      {
+        filter: 'bandpass',
+        freq: 8600,
+        q: 1.1,
+        gain: 0.17,
+        attackMs: 0.5,
+        durationMs: 48,
+      },
+    ],
   },
 };
 
@@ -198,10 +331,10 @@ export class MetronomeAudioService {
     this.master.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.02);
   }
 
-  /** Schedules one click at an absolute audio-clock time. */
+  /** Schedules one tonal click at an absolute audio-clock time. */
   playClick(
     time: number,
-    sound: ClickSoundId,
+    sound: TonalClickSoundId,
     kind: ClickKind,
     generation: number,
   ): void {
@@ -279,15 +412,158 @@ export class MetronomeAudioService {
       return;
     }
 
-    this.pending.add(clip);
+    this.trackClip(clip, clip.sources.at(-1));
+  }
 
-    // Self-cleanup once the clip has finished naturally.
-    const cleanup = (): void => {
+  /**
+   * Schedules one independent drum-kit voice. Several voices may share the
+   * same timestamp; each gets its own clip bus so stopping/re-timing cancels
+   * the whole hit cleanly.
+   */
+  playDrumHit(time: number, voice: DrumVoice, generation: number): void {
+    const ctx = this.ctx;
+    const master = this.master;
+    if (!ctx || !master || this.isClosed(ctx)) {
+      return;
+    }
+    this.playDrumKit(ctx, master, voice, time, generation);
+  }
+
+  /**
+   * Builds one drum-kit hit from layered tones and filtered noise. Each layer
+   * gets its own gain envelope, so a hit can have a soft tail underneath a
+   * sharp transient instead of being one monolithic oscillator envelope.
+   */
+  private playDrumKit(
+    ctx: AudioContext,
+    master: GainNode,
+    voice: DrumVoice,
+    time: number,
+    generation: number,
+  ): void {
+    const clip: PendingClip = {
+      generation,
+      time,
+      sources: [],
+      gainNode: ctx.createGain(),
+    };
+    clip.gainNode.connect(master);
+
+    let cleanupSource: AudioScheduledSourceNode | undefined;
+    let latestEnd = Number.NEGATIVE_INFINITY;
+    const keepLatest = (source: AudioScheduledSourceNode, endAt: number): void => {
+      if (endAt > latestEnd) {
+        latestEnd = endAt;
+        cleanupSource = source;
+      }
+    };
+
+    try {
+      const hit = DRUMKIT[voice];
+      for (const tone of hit.tones) {
+        const scheduled = this.scheduleDrumTone(ctx, clip, tone, time);
+        keepLatest(scheduled.source, scheduled.endAt);
+      }
+      for (const noise of hit.noises) {
+        const scheduled = this.scheduleDrumNoise(ctx, clip, noise, time);
+        keepLatest(scheduled.source, scheduled.endAt);
+      }
+    } catch {
+      // A context that died mid-hit: release whatever was already scheduled.
+      this.disposeClip(clip);
+      return;
+    }
+
+    this.trackClip(clip, cleanupSource);
+  }
+
+  private scheduleDrumTone(
+    ctx: AudioContext,
+    clip: PendingClip,
+    tone: DrumTone,
+    time: number,
+  ): { source: OscillatorNode; endAt: number } {
+    const layerGain = ctx.createGain();
+    const endAt = this.applyDrumEnvelope(layerGain.gain, time, tone);
+
+    const osc = ctx.createOscillator();
+    osc.type = tone.type;
+    osc.frequency.setValueAtTime(tone.freq, time);
+    if (tone.endFreq !== undefined && tone.endFreq !== tone.freq) {
+      const pitchMs = Math.min(
+        Math.max(tone.pitchMs ?? tone.durationMs, 1),
+        tone.durationMs,
+      );
+      osc.frequency.exponentialRampToValueAtTime(tone.endFreq, time + pitchMs / 1000);
+    }
+
+    osc.connect(layerGain);
+    layerGain.connect(clip.gainNode);
+    osc.start(time);
+    osc.stop(endAt + 0.01);
+    clip.sources.push(osc);
+    return { source: osc, endAt };
+  }
+
+  private scheduleDrumNoise(
+    ctx: AudioContext,
+    clip: PendingClip,
+    noise: DrumNoise,
+    time: number,
+  ): { source: AudioBufferSourceNode; endAt: number } {
+    const layerGain = ctx.createGain();
+    const endAt = this.applyDrumEnvelope(layerGain.gain, time, noise);
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = noise.filter;
+    filter.frequency.setValueAtTime(noise.freq, time);
+    filter.Q.setValueAtTime(noise.q, time);
+
+    const source = ctx.createBufferSource();
+    source.buffer = this.getNoiseBuffer(ctx);
+    source.connect(filter);
+    filter.connect(layerGain);
+    layerGain.connect(clip.gainNode);
+    source.start(time);
+    source.stop(endAt + 0.01);
+    clip.sources.push(source);
+    return { source, endAt };
+  }
+
+  /** Applies an attack/body/tail envelope and returns the sound's end time. */
+  private applyDrumEnvelope(
+    param: AudioParam,
+    time: number,
+    envelope: DrumEnvelope,
+  ): number {
+    const durationMs = Math.max(2, envelope.durationMs);
+    const endAt = time + durationMs / 1000;
+    const attackMs = Math.min(Math.max(envelope.attackMs, 0.1), durationMs / 2);
+    const attackAt = time + attackMs / 1000;
+
+    param.setValueAtTime(0.0001, time);
+    param.exponentialRampToValueAtTime(Math.max(0.0001, envelope.gain), attackAt);
+    if (envelope.bodyGain !== undefined && envelope.bodyMs !== undefined) {
+      const bodyMs = Math.min(
+        Math.max(envelope.bodyMs, attackMs + 0.1),
+        durationMs - 0.1,
+      );
+      const bodyAt = time + bodyMs / 1000;
+      if (bodyAt > attackAt) {
+        param.exponentialRampToValueAtTime(Math.max(0.0001, envelope.bodyGain), bodyAt);
+      }
+    }
+    param.exponentialRampToValueAtTime(0.0001, endAt);
+    return endAt;
+  }
+
+  /** Registers a clip for cancellation and cleans it up when its tail ends. */
+  private trackClip(clip: PendingClip, cleanupSource?: AudioScheduledSourceNode): void {
+    this.pending.add(clip);
+    cleanupSource?.addEventListener('ended', () => {
       this.disposeClip(clip);
       this.pending.delete(clip);
-    };
-    const longest = clip.sources.at(-1);
-    longest?.addEventListener('ended', cleanup);
+    });
   }
 
   /**
@@ -506,10 +782,10 @@ export class MetronomeAudioService {
     clip.gainNode.disconnect();
   }
 
-  /** Lazily created white-noise buffer shared by all woodblock clicks. */
+  /** Lazily created white-noise buffer shared by every noise-based click. */
   private getNoiseBuffer(ctx: AudioContext): AudioBuffer {
     if (!this.noiseBuffer) {
-      const length = Math.floor(ctx.sampleRate * 0.1);
+      const length = Math.floor(ctx.sampleRate * 0.25);
       this.noiseBuffer = ctx.createBuffer(1, length, ctx.sampleRate);
       const data = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < length; i++) {

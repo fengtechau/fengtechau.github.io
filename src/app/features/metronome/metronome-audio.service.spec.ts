@@ -55,6 +55,9 @@ class FakeAudioContext {
   sampleRate = 48000;
   destination = new FakeNode();
   gains: FakeGain[] = [];
+  oscillators: FakeOscillator[] = [];
+  bufferSources: FakeBufferSource[] = [];
+  filters: FakeFilter[] = [];
   resumeCalls = 0;
   suspendCalls = 0;
   close = vi.fn(async () => {
@@ -109,15 +112,21 @@ class FakeAudioContext {
   }
 
   createOscillator(): FakeOscillator {
-    return new FakeOscillator();
+    const oscillator = new FakeOscillator();
+    this.oscillators.push(oscillator);
+    return oscillator;
   }
 
   createBufferSource(): FakeBufferSource {
-    return new FakeBufferSource();
+    const source = new FakeBufferSource();
+    this.bufferSources.push(source);
+    return source;
   }
 
   createBiquadFilter(): FakeFilter {
-    return new FakeFilter();
+    const filter = new FakeFilter();
+    this.filters.push(filter);
+    return filter;
   }
 
   createBuffer(
@@ -297,6 +306,87 @@ describe('MetronomeAudioService', () => {
 
     service.cancelPending(8);
     expect(ctx.gains[1].disconnect).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['kick', 2, [['bandpass', 1800]]],
+    ['snare', 2, [['highpass', 1300]]],
+    [
+      'hihat',
+      0,
+      [
+        ['highpass', 5600],
+        ['bandpass', 8600],
+      ],
+    ],
+  ] as const)(
+    'synthesizes the layered %s drum-kit voice',
+    async (voice, toneCount, filters) => {
+      await service.ensureRunning();
+      const ctx = FakeAudioContext.instances[0];
+      ctx.currentTime = 1;
+
+      service.playDrumHit(1.1, voice, 4);
+
+      expect(ctx.oscillators).toHaveLength(toneCount);
+      expect(ctx.bufferSources).toHaveLength(voice === 'hihat' ? 2 : 1);
+      expect(ctx.filters).toHaveLength(voice === 'hihat' ? 2 : 1);
+      expect(ctx.filters.map((filter) => filter.type)).toEqual(
+        filters.map(([type]) => type),
+      );
+      for (const [index, [, frequency]] of filters.entries()) {
+        expect(ctx.filters[index].frequency.setValueAtTime).toHaveBeenCalledWith(
+          frequency,
+          1.1,
+        );
+      }
+      // master + clip bus + one gain per layered tone + one gain per noise layer
+      expect(ctx.gains).toHaveLength(toneCount + (voice === 'hihat' ? 4 : 3));
+      for (const oscillator of ctx.oscillators) {
+        expect(oscillator.start).toHaveBeenCalledWith(1.1);
+        expect(oscillator.frequency.setValueAtTime).toHaveBeenCalled();
+        expect(oscillator.frequency.exponentialRampToValueAtTime).toHaveBeenCalled();
+      }
+      for (const source of ctx.bufferSources) {
+        expect(source.start).toHaveBeenCalledWith(1.1);
+        expect(source.stop).toHaveBeenCalled();
+      }
+    },
+  );
+
+  it('keeps the cymbal layers prominent enough to be heard in the mix', async () => {
+    await service.ensureRunning();
+    const ctx = FakeAudioContext.instances[0];
+
+    service.playDrumHit(1.1, 'hihat', 4);
+
+    const peakGains = ctx.gains
+      .slice(2)
+      .map((layer) =>
+        Math.max(
+          ...layer.gain.exponentialRampToValueAtTime.mock.calls.map(([gain]) =>
+            typeof gain === 'number' ? gain : 0,
+          ),
+        ),
+      );
+    expect(peakGains).toHaveLength(2);
+    expect(peakGains[0]).toBeGreaterThanOrEqual(0.3);
+    expect(peakGains[1]).toBeGreaterThanOrEqual(0.17);
+  });
+
+  it('cancels every layer of an outdated drum-kit hit', async () => {
+    await service.ensureRunning();
+    const ctx = FakeAudioContext.instances[0];
+    ctx.currentTime = 1;
+
+    service.playDrumHit(1.1, 'snare', 3);
+    service.cancelPending(4);
+
+    for (const oscillator of ctx.oscillators) {
+      expect(oscillator.disconnect).toHaveBeenCalled();
+    }
+    expect(ctx.bufferSources[0].disconnect).toHaveBeenCalled();
+    expect(ctx.gains[1].disconnect).toHaveBeenCalled(); // the hit's bus
   });
 
   it('drops only the queued clips when the grid is re-timed', async () => {

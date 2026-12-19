@@ -4,6 +4,9 @@
  */
 import {
   Denominator,
+  DRUM_VOICES,
+  DrumPattern,
+  DrumVoice,
   GroupingPreset,
   MAX_BPM,
   MIN_BPM,
@@ -151,6 +154,91 @@ export function defaultPattern(
   levelsPerBeat: number,
 ): boolean[][] {
   return normalizePattern(null, beatsPerBar, levelsPerBeat);
+}
+
+/**
+ * Starting drum groove: hats on eighth notes (quarter notes when the grid is
+ * coarser), kick on 1 and 3, snare on 2 and 4 for a 4/4 sixteenth-note grid.
+ * Other meters get the same idea with a snare backbeat on alternate beats.
+ */
+export function defaultDrumPattern(
+  beatsPerBar: number,
+  levelsPerBeat: number,
+): DrumPattern {
+  const steps = Math.max(0, beatsPerBar * levelsPerBeat);
+  const row = (): boolean[] => Array.from({ length: steps }, () => false);
+  const kick = row();
+  const snare = row();
+  const hihat = row();
+
+  // Sixteenth-note grids use eighth-note hats: that is the classic rock beat.
+  // Coarser (or triplet) grids put a hat on every available step.
+  const hihatStride = levelsPerBeat === 4 ? 2 : 1;
+  for (let step = 0; step < steps; step += hihatStride) {
+    hihat[step] = true;
+  }
+
+  const snareBeats = new Set<number>();
+  for (let beat = 1; beat < beatsPerBar; beat += 2) {
+    snareBeats.add(beat);
+  }
+  for (const beat of snareBeats) {
+    snare[beat * levelsPerBeat] = true;
+  }
+
+  kick[0] = true;
+  if (beatsPerBar >= 4) {
+    const middleBeat = Math.floor(beatsPerBar / 2);
+    if (!snareBeats.has(middleBeat)) {
+      kick[middleBeat * levelsPerBeat] = true;
+    }
+  }
+
+  return { kick, snare, hihat };
+}
+
+/**
+ * Coerces stored drum tracks into exact `voices × steps` boolean rows.
+ * Missing or malformed cells are silent, so a deliberately empty groove stays
+ * empty when it is loaded again.
+ */
+export function normalizeDrumPattern(
+  incoming: unknown,
+  beatsPerBar: number,
+  levelsPerBeat: number,
+): DrumPattern {
+  const steps = Math.max(0, beatsPerBar * levelsPerBeat);
+  const source =
+    incoming && typeof incoming === 'object'
+      ? (incoming as Partial<Record<DrumVoice, unknown>>)
+      : undefined;
+  const normalizeRow = (voice: DrumVoice): boolean[] => {
+    const row = source?.[voice];
+    return Array.from(
+      { length: steps },
+      (_, step) => Array.isArray(row) && row[step] === true,
+    );
+  };
+
+  return {
+    kick: normalizeRow('kick'),
+    snare: normalizeRow('snare'),
+    hihat: normalizeRow('hihat'),
+  };
+}
+
+/** Deep copy of the drum tracks (arrays are mutated only through replacement). */
+export function cloneDrumPattern(pattern: DrumPattern): DrumPattern {
+  return {
+    kick: [...pattern.kick],
+    snare: [...pattern.snare],
+    hihat: [...pattern.hihat],
+  };
+}
+
+/** True when at least one drum voice is enabled on the step. */
+export function drumStepHasVoices(pattern: DrumPattern, step: number): boolean {
+  return DRUM_VOICES.some((voice) => pattern[voice][step] === true);
 }
 
 /** Collision-safe id for saved patterns. */

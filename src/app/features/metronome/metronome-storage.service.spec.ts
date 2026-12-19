@@ -44,15 +44,32 @@ describe('MetronomeStorageService', () => {
     expect(settings.bpm).toBe(120);
     expect(settings.timeSignature).toBe('4/4');
     expect(settings.subdivision).toBe('sixteenth');
-    expect(settings.clickSound).toBe('classic');
+    expect(settings.clickSound).toBe('drumkit');
   });
 
   it('round-trips settings', () => {
     const service = new MetronomeStorageService();
     const settings = service.loadSettings();
-    service.saveSettings({ ...settings, bpm: 96, volume: 0.4 });
+    service.saveSettings({ ...settings, bpm: 96, volume: 0.4, clickSound: 'classic' });
     expect(service.loadSettings().bpm).toBe(96);
     expect(service.loadSettings().volume).toBeCloseTo(0.4);
+    expect(service.loadSettings().clickSound).toBe('classic');
+  });
+
+  it('accepts a persisted drum-kit sound', () => {
+    storage.setItem(
+      'fengtech.metronome.settings.v1',
+      JSON.stringify({ clickSound: 'drumkit' }),
+    );
+    expect(new MetronomeStorageService().loadSettings().clickSound).toBe('drumkit');
+  });
+
+  it('falls back to the default sound for an unknown stored value', () => {
+    storage.setItem(
+      'fengtech.metronome.settings.v1',
+      JSON.stringify({ clickSound: 'not-a-real-sound' }),
+    );
+    expect(new MetronomeStorageService().loadSettings().clickSound).toBe('drumkit');
   });
 
   it('sanitizes out-of-range persisted values', () => {
@@ -100,10 +117,21 @@ describe('MetronomeStorageService', () => {
       groupingPreset: 'none',
       clickSound: 'wood',
       pattern: [[true, false]],
+      drumPattern: {
+        kick: [true, false, false, false],
+        snare: [false, false, true, false],
+        hihat: [true, true, true, true],
+      },
     });
 
     expect(service.listPatterns()).toHaveLength(1);
     expect(service.loadPattern('p1')?.name).toBe('Practice');
+    expect(service.loadPattern('p1')?.drumPattern?.snare).toEqual([
+      false,
+      false,
+      true,
+      false,
+    ]);
     expect(service.loadPattern('missing')).toBeNull();
 
     service.deletePattern('p1');

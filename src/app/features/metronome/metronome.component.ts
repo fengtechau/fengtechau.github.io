@@ -37,6 +37,8 @@ import { MetronomeService } from './metronome.service';
 import {
   CLICK_SOUNDS,
   ClickSoundId,
+  DRUM_VOICES,
+  DrumVoice,
   GroupingPreset,
   SavedPattern,
   SubdivisionId,
@@ -82,6 +84,9 @@ export class MetronomeComponent implements OnDestroy {
   readonly pattern = toSignal(this.metro.pattern$, {
     initialValue: this.metro.getPattern(),
   });
+  readonly drumPattern = toSignal(this.metro.drumPattern$, {
+    initialValue: this.metro.getDrumPattern(),
+  });
 
   protected readonly icons = {
     faPlay,
@@ -103,9 +108,17 @@ export class MetronomeComponent implements OnDestroy {
 
   readonly timeSignatures = TIME_SIGNATURES;
   readonly clickSounds = CLICK_SOUNDS;
+  readonly drumVoices = DRUM_VOICES;
   readonly tempoPresets = TEMPO_PRESETS;
 
   readonly subdivisions = computed(() => subdivisionsFor(this.state().denominator));
+  readonly drumSteps = computed(() =>
+    Array.from(
+      { length: this.state().beatsPerBar * this.state().levelsPerBeat },
+      (_, step) => step,
+    ),
+  );
+  readonly drumGridMinWidth = computed(() => 72 + this.drumSteps().length * 36);
   readonly groupings = computed(() =>
     availableGroupings(this.state().beatsPerBar, this.state().denominator),
   );
@@ -516,6 +529,47 @@ export class MetronomeComponent implements OnDestroy {
 
   toggleCell(beat: number, level: number): void {
     this.metro.toggleCell(beat, level);
+  }
+
+  // ============================================================
+  // Drum-kit sequencer
+  // ============================================================
+
+  drumCellEnabled(voice: DrumVoice, step: number): boolean {
+    return this.drumPattern()[voice]?.[step] ?? false;
+  }
+
+  drumStepPlaying(step: number): boolean {
+    const st = this.state();
+    return (
+      st.isRunning &&
+      st.currentBeatIndex * st.levelsPerBeat + st.currentLevelIndex === step
+    );
+  }
+
+  drumBeatStart(step: number): boolean {
+    return step % this.state().levelsPerBeat === 0;
+  }
+
+  drumStepLabel(step: number): string {
+    const levels = this.state().levelsPerBeat;
+    return cellLabel(Math.floor(step / levels), step % levels, levels);
+  }
+
+  drumCellAriaLabel(voice: DrumVoice, step: number): string {
+    const instrument = this.i18n.instant(`METRONOME.DRUM_${voice.toUpperCase()}`);
+    const state = this.i18n.instant(
+      this.drumCellEnabled(voice, step) ? 'METRONOME.DRUM_ON' : 'METRONOME.DRUM_OFF',
+    );
+    return this.i18n.instant('METRONOME.DRUM_CELL_ARIA', {
+      instrument,
+      step: step + 1,
+      state,
+    });
+  }
+
+  toggleDrumCell(voice: DrumVoice, step: number): void {
+    this.metro.toggleDrumCell(voice, step);
   }
 
   // ============================================================

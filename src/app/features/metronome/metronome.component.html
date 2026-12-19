@@ -188,35 +188,37 @@
           </div>
         </div>
 
-        <!-- Accent + grouping -->
-        <div class="ft-panel ft-spread metro__panel--accent">
-          <label class="metro__switch">
-            <input
-              type="checkbox"
-              [checked]="state().accentFirstBeat"
-              (change)="onAccentChange($event)"
-            />
-            <span class="metro__switch-track" aria-hidden="true"></span>
-            <span class="metro__switch-label">{{
-              'METRONOME.ACCENT_FIRST' | translate
-            }}</span>
-          </label>
+        <!-- Accent + grouping (tonal metronome only) -->
+        @if (state().clickSound !== 'drumkit') {
+          <div class="ft-panel ft-spread metro__panel--accent">
+            <label class="metro__switch">
+              <input
+                type="checkbox"
+                [checked]="state().accentFirstBeat"
+                (change)="onAccentChange($event)"
+              />
+              <span class="metro__switch-track" aria-hidden="true"></span>
+              <span class="metro__switch-label">{{
+                'METRONOME.ACCENT_FIRST' | translate
+              }}</span>
+            </label>
 
-          @if (state().denominator === 8) {
-            <div class="metro__inline">
-              <select
-                class="ft-select"
-                [value]="state().groupingPreset"
-                [attr.aria-label]="'METRONOME.GROUPING' | translate"
-                (change)="onGroupingChange($event)"
-              >
-                @for (group of groupings(); track group) {
-                  <option [value]="group">{{ group }}</option>
-                }
-              </select>
-            </div>
-          }
-        </div>
+            @if (state().denominator === 8) {
+              <div class="metro__inline">
+                <select
+                  class="ft-select"
+                  [value]="state().groupingPreset"
+                  [attr.aria-label]="'METRONOME.GROUPING' | translate"
+                  (change)="onGroupingChange($event)"
+                >
+                  @for (group of groupings(); track group) {
+                    <option [value]="group">{{ group }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </div>
+        }
 
         <!-- Sound + volume -->
         <div class="ft-panel ft-stack metro__panel--sound">
@@ -227,11 +229,11 @@
             <select
               id="sound-select"
               class="ft-select"
-              [value]="state().clickSound"
               (change)="onSoundChange($event)"
             >
               @for (sound of clickSounds; track sound) {
-                <option [value]="sound">
+                <!-- Bind each option: a select-level [value] runs before @for creates them. -->
+                <option [value]="sound" [selected]="sound === state().clickSound">
                   {{ 'METRONOME.SOUND_' + (sound | uppercase) | translate }}
                 </option>
               }
@@ -291,25 +293,68 @@
 
         <!-- Pattern grid -->
         <div class="ft-panel metro__grid-wrap">
-          <div class="metro__grid">
-            @for (beat of beats(); track beat) {
-              <div class="metro__beat-col" [ngClass]="beatColClasses(beat)">
-                @for (level of pattern()[beat] ?? []; track $index; let i = $index) {
-                  <button
-                    type="button"
-                    class="metro__cell"
-                    [ngClass]="cellClasses(beat, i)"
-                    [attr.aria-pressed]="cellEnabled(beat, i)"
-                    [attr.aria-label]="cellAriaLabel(beat, i)"
-                    (click)="toggleCell(beat, i)"
+          @if (state().clickSound === 'drumkit') {
+            <span class="ft-label">{{ 'METRONOME.DRUM_GRID' | translate }}</span>
+            <div class="metro__drum-scroll">
+              <div
+                class="metro__drum-grid"
+                role="group"
+                [attr.aria-label]="'METRONOME.DRUM_GRID' | translate"
+                [style.--drum-steps]="drumSteps().length"
+                [style.min-width.px]="drumGridMinWidth()"
+              >
+                <span class="metro__drum-corner" aria-hidden="true"></span>
+                @for (step of drumSteps(); track step) {
+                  <span
+                    class="metro__drum-step-label"
+                    [class.is-beat-start]="drumBeatStart(step)"
+                    aria-hidden="true"
+                    >{{ drumStepLabel(step) }}</span
                   >
-                    <span class="metro__cell-label">{{ cellText(beat, i) }}</span>
-                  </button>
+                }
+                @for (voice of drumVoices; track voice) {
+                  <span class="metro__drum-voice">
+                    {{ 'METRONOME.DRUM_' + (voice | uppercase) | translate }}
+                  </span>
+                  @for (step of drumSteps(); track step) {
+                    <button
+                      type="button"
+                      class="metro__drum-cell"
+                      [class.is-on]="drumCellEnabled(voice, step)"
+                      [class.is-playing]="drumStepPlaying(step)"
+                      [class.is-beat-start]="drumBeatStart(step)"
+                      [attr.aria-pressed]="drumCellEnabled(voice, step)"
+                      [attr.aria-label]="drumCellAriaLabel(voice, step)"
+                      (click)="toggleDrumCell(voice, step)"
+                    ></button>
+                  }
                 }
               </div>
-            }
-          </div>
-          <p class="ft-hint metro__hint">{{ 'METRONOME.GRID_HINT' | translate }}</p>
+            </div>
+            <p class="ft-hint metro__hint">
+              {{ 'METRONOME.DRUM_GRID_HINT' | translate }}
+            </p>
+          } @else {
+            <div class="metro__grid">
+              @for (beat of beats(); track beat) {
+                <div class="metro__beat-col" [ngClass]="beatColClasses(beat)">
+                  @for (level of pattern()[beat] ?? []; track $index; let i = $index) {
+                    <button
+                      type="button"
+                      class="metro__cell"
+                      [ngClass]="cellClasses(beat, i)"
+                      [attr.aria-pressed]="cellEnabled(beat, i)"
+                      [attr.aria-label]="cellAriaLabel(beat, i)"
+                      (click)="toggleCell(beat, i)"
+                    >
+                      <span class="metro__cell-label">{{ cellText(beat, i) }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            <p class="ft-hint metro__hint">{{ 'METRONOME.GRID_HINT' | translate }}</p>
+          }
         </div>
 
         <!-- Practice timer + patterns -->

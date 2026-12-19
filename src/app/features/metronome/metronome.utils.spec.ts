@@ -6,10 +6,14 @@ import {
   beatDurationSec,
   cellLabel,
   clampBpm,
+  cloneDrumPattern,
   computeAccentBeats,
+  defaultDrumPattern,
   defaultGrouping,
   defaultPattern,
+  drumStepHasVoices,
   lastDueStep,
+  normalizeDrumPattern,
   normalizePattern,
   stepDurationSec,
   TapTempoTracker,
@@ -136,6 +140,55 @@ describe('cellLabel', () => {
     expect(cellLabel(0, 1, 2)).toBe('&');
     expect(cellLabel(0, 1, 3)).toBe('trip');
     expect(cellLabel(0, 2, 3)).toBe('let');
+  });
+});
+
+describe('drum patterns', () => {
+  it('creates the kick/snare/eighth-note hi-hat groove for 4/4 sixteenths', () => {
+    const pattern = defaultDrumPattern(4, 4);
+    const on = (...steps: number[]) =>
+      Array.from({ length: 16 }, (_, step) => steps.includes(step));
+
+    expect(pattern.kick).toEqual(on(0, 8));
+    expect(pattern.snare).toEqual(on(4, 12));
+    expect(pattern.hihat).toEqual(on(0, 2, 4, 6, 8, 10, 12, 14));
+  });
+
+  it('keeps every drum row the same length as the meter grid', () => {
+    const pattern = defaultDrumPattern(7, 2);
+    expect(pattern.kick).toHaveLength(14);
+    expect(pattern.snare).toHaveLength(14);
+    expect(pattern.hihat).toHaveLength(14);
+  });
+
+  it('normalizes stored tracks to exact boolean rows and fills gaps with silence', () => {
+    const pattern = normalizeDrumPattern(
+      { kick: [true, 'yes'], snare: [1, null, true], hihat: 'broken' },
+      2,
+      2,
+    );
+
+    expect(pattern.kick).toEqual([true, false, false, false]);
+    expect(pattern.snare).toEqual([false, false, true, false]);
+    expect(pattern.hihat).toEqual([false, false, false, false]);
+    expect(normalizeDrumPattern(undefined, 1, 2).kick).toEqual([false, false]);
+  });
+
+  it('clones tracks without sharing mutable arrays', () => {
+    const original = defaultDrumPattern(4, 4);
+    const copy = cloneDrumPattern(original);
+    expect(copy).toEqual(original);
+    expect(copy.hihat).not.toBe(original.hihat);
+    copy.kick[0] = false;
+    expect(original.kick[0]).toBe(true);
+  });
+
+  it('reports whether any voice is enabled on a step', () => {
+    const pattern = defaultDrumPattern(4, 4);
+    expect(drumStepHasVoices(pattern, 0)).toBe(true);
+    expect(drumStepHasVoices(pattern, 1)).toBe(false);
+    expect(drumStepHasVoices(pattern, 2)).toBe(true);
+    expect(drumStepHasVoices(pattern, 99)).toBe(false);
   });
 });
 

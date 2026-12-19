@@ -37,7 +37,7 @@ index, the command palette and the home-page bento.
 | `/timezone`  | Sydney meeting planner — shared working hours across time zones   |
 | `/redact`    | Sensitive text scrubber — remove common details before using AI   |
 | `/diff`      | Text compare — line-by-line differences between two drafts        |
-| `/metronome` | Metronome — sample-accurate practice click                        |
+| `/metronome` | Metronome — sample-accurate click with a synthesized drum kit     |
 
 ---
 
@@ -208,6 +208,12 @@ Screenshots and an axe report land in `docs/audit/<date>/`.
   way to practise.
 - Scheduled clicks belong to a transport _generation_; stop, restart and
   BPM/meter/subdivision changes bump the generation and cancel stale clips.
+- Sound: the **Drum kit** profile opens a three-track step sequencer for kick,
+  snare and hi-hat; every cell switches independently, and a 4/4 sixteenth grid
+  starts with a basic rock groove. The instruments are original synthesized
+  layers (the hi-hat has a bright cymbal transient), generated locally with
+  Web Audio, working offline and shipping no third-party recordings. A
+  previously saved sound choice is left untouched.
 - A stall, a throttled period or an audio interruption re-anchors the timeline
   **in place**: whole steps are skipped and the next click lands on the same
   grid, so the bar position and its accents survive the hiccup — no restart,

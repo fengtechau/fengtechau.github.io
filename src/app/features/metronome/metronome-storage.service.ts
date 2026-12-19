@@ -21,7 +21,7 @@ const DEFAULT_SETTINGS: MetronomeSettings = {
   subdivision: 'sixteenth',
   accentFirstBeat: true,
   groupingPreset: 'none',
-  clickSound: 'classic',
+  clickSound: 'drumkit',
   volume: 0.85,
   keepAwake: false,
 };

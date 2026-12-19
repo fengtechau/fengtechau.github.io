@@ -17,7 +17,18 @@ export type TimeSignature = `${number}/${Denominator}`;
 
 export type SubdivisionId = 'quarter' | 'eighth' | 'triplet' | 'sixteenth';
 
-export type ClickSoundId = 'classic' | 'wood' | 'beep' | 'pulse';
+export type ClickSoundId = 'classic' | 'drumkit' | 'wood' | 'beep' | 'pulse';
+
+/** Sounds synthesized from oscillators rather than the drum-kit sequencer. */
+export type TonalClickSoundId = Exclude<ClickSoundId, 'drumkit'>;
+
+/** Drum-kit tracks, in the order they are shown in the sequencer. */
+export const DRUM_VOICES = ['hihat', 'snare', 'kick'] as const;
+
+export type DrumVoice = (typeof DRUM_VOICES)[number];
+
+/** One boolean row per drum-kit voice; every row has the same step count. */
+export type DrumPattern = Record<DrumVoice, boolean[]>;
 
 /**
  * Accent grouping presets for compound meters (denominator 8).
@@ -86,6 +97,7 @@ export const SUBDIVISIONS_FOR_8: readonly SubdivisionOption[] = [
 
 export const CLICK_SOUNDS: readonly ClickSoundId[] = [
   'classic',
+  'drumkit',
   'wood',
   'beep',
   'pulse',
@@ -118,6 +130,8 @@ export interface SavedPattern {
   clickSound: ClickSoundId;
   /** pattern[beat][level] — true means the step sounds. */
   pattern: boolean[][];
+  /** Independent drum-kit tracks. Absent in presets saved before the drum grid. */
+  drumPattern?: DrumPattern;
 }
 
 /** Persisted user settings. */

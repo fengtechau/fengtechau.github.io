@@ -125,6 +125,115 @@ describe('MetronomeService', () => {
     expect(() => service.toggleCell(0, 99)).not.toThrow();
   });
 
+  it('starts with a three-track rock groove on the sixteen-step grid', () => {
+    const drum = service.getDrumPattern();
+    expect(drum.hihat).toEqual([
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false,
+    ]);
+    expect(drum.snare).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(drum.kick).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('toggles each drum voice independently', () => {
+    const before = service.getDrumPattern();
+    service.toggleDrumCell('snare', 4);
+    const after = service.getDrumPattern();
+
+    expect(after).not.toBe(before);
+    expect(after.snare[4]).toBe(false);
+    expect(after.kick).toBe(before.kick);
+    expect(after.hihat).toBe(before.hihat);
+
+    service.toggleDrumCell('kick', 1);
+    expect(service.getDrumPattern().kick[1]).toBe(true);
+    expect(service.getDrumPattern().snare[1]).toBe(false);
+    expect(service.getDrumPattern().hihat[1]).toBe(false);
+  });
+
+  it('ignores out-of-range drum cell toggles', () => {
+    expect(() => service.toggleDrumCell('hihat', 99)).not.toThrow();
+    expect(() => service.toggleDrumCell('snare', -1)).not.toThrow();
+  });
+
+  it('rebuilds the drum grid when the meter or subdivision changes', () => {
+    service.toggleDrumCell('hihat', 1);
+    service.setSubdivision('eighth');
+    expect(service.getDrumPattern().kick).toHaveLength(8);
+    expect(service.getDrumPattern().hihat).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    expect(service.getDrumPattern().snare[2]).toBe(true);
+    expect(service.getDrumPattern().snare[6]).toBe(true);
+
+    service.setTimeSignature('6/8');
+    expect(service.getDrumPattern().kick).toHaveLength(6);
+    expect(service.getDrumPattern().snare[1]).toBe(true);
+    expect(service.getDrumPattern().snare[3]).toBe(true);
+    expect(service.getDrumPattern().snare[5]).toBe(true);
+
+    service.setSubdivision('sixteenth');
+    expect(service.getDrumPattern().kick).toHaveLength(12);
+    expect(service.getDrumPattern().snare[2]).toBe(true);
+    expect(service.getDrumPattern().snare[6]).toBe(true);
+    expect(service.getDrumPattern().snare[10]).toBe(true);
+  });
+
   it('round-trips patterns through export/apply', () => {
     service.setBpm(96);
     service.setTimeSignature('3/4');
@@ -145,6 +254,35 @@ describe('MetronomeService', () => {
     expect(state.timeSignature).toBe('3/4');
     expect(state.subdivision).toBe('eighth');
     expect(service.getPattern()[1][1]).toBe(true);
+  });
+
+  it('round-trips independent drum tracks through export/apply', () => {
+    service.toggleDrumCell('hihat', 1);
+    service.toggleDrumCell('kick', 8);
+    const exported = service.exportCurrentPattern('Rock beat');
+    expect(exported.drumPattern).toEqual(service.getDrumPattern());
+    expect(exported.drumPattern).not.toBe(service.getDrumPattern());
+
+    service.setTimeSignature('3/4');
+    expect(service.getDrumPattern().kick).toHaveLength(12);
+    service.applyPattern(exported);
+
+    expect(service.getDrumPattern()).toEqual(exported.drumPattern);
+    expect(service.getDrumPattern().hihat[1]).toBe(true);
+    expect(service.getDrumPattern().kick[8]).toBe(false);
+  });
+
+  it('gives legacy saved presets without drum tracks the starting groove', () => {
+    const legacy = service.exportCurrentPattern('Legacy');
+    delete legacy.drumPattern;
+    service.toggleDrumCell('kick', 0);
+    service.toggleDrumCell('snare', 4);
+
+    service.applyPattern(legacy);
+
+    expect(service.getDrumPattern().kick[0]).toBe(true);
+    expect(service.getDrumPattern().snare[4]).toBe(true);
+    expect(service.getDrumPattern().hihat.filter(Boolean)).toHaveLength(8);
   });
 
   it('clamps volume to 0..1', () => {
@@ -184,6 +322,7 @@ class FakeAudio {
   outputLatencySec = 0;
   state: 'running' | 'suspended' | 'interrupted' | 'closed' = 'running';
   clickTimes: number[] = [];
+  drumHits: { time: number; voice: string; generation: number }[] = [];
   ensureRunning = vi.fn<() => Promise<boolean>>(async () => true);
   setVolume = vi.fn();
   suspend = vi.fn();
@@ -193,6 +332,9 @@ class FakeAudio {
   close = vi.fn(async () => undefined);
   playClick = vi.fn((time: number) => {
     this.clickTimes.push(time);
+  });
+  playDrumHit = vi.fn((time: number, voice: string, generation: number) => {
+    this.drumHits.push({ time, voice, generation });
   });
   private listener:
     ((state: 'running' | 'suspended' | 'interrupted' | 'closed') => void) | undefined;
@@ -277,6 +419,9 @@ describe('MetronomeService transport', () => {
       ],
     });
     service = TestBed.inject(MetronomeService);
+    // These timing tests exercise the tonal pattern grid. Drum sequencing
+    // has its own transport test below.
+    service.setClickSound('classic');
   });
 
   it('schedules clicks ahead of the audio clock and advances the highlight', async () => {
@@ -297,6 +442,45 @@ describe('MetronomeService transport', () => {
     audio.currentTime = 5.3;
     tick?.();
     expect(service.getState().currentLevelIndex).toBe(1);
+  });
+
+  it('schedules each enabled drum track independently', async () => {
+    service.setClickSound('drumkit');
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+
+    expect(audio.playClick).not.toHaveBeenCalled();
+    expect(audio.drumHits).toEqual([
+      { time: 5.1, voice: 'hihat', generation: 1 },
+      { time: 5.1, voice: 'kick', generation: 1 },
+      { time: 5.35, voice: 'hihat', generation: 1 },
+    ]);
+
+    // Edit the second beat before it enters the lookahead queue: swap the
+    // snare for a second kick, leaving its hi-hat untouched.
+    service.toggleDrumCell('snare', 4);
+    service.toggleDrumCell('kick', 4);
+    audio.currentTime = 5.3;
+    tick?.();
+
+    expect(
+      audio.drumHits.filter((hit) => hit.time === 5.6).map((hit) => hit.voice),
+    ).toEqual(['hihat', 'kick']);
+  });
+
+  it('restarts the bar when switching between tonal and drum modes', async () => {
+    audio.currentTime = 5;
+    await service.start();
+    tick?.();
+    expect(audio.clickTimes.length).toBeGreaterThan(0);
+
+    service.setClickSound('drumkit');
+    expect(audio.cancelPendingAfter).toHaveBeenCalled();
+
+    tick?.();
+    expect(audio.drumHits[0]).toMatchObject({ time: 5.1, voice: 'hihat' });
+    expect(audio.drumHits[1]).toMatchObject({ time: 5.1, voice: 'kick' });
   });
 
   it('stays stopped when the audio context cannot be resumed', async () => {

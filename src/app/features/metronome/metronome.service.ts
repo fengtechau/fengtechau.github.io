@@ -7,6 +7,9 @@ import { MetronomeStorageService } from './metronome-storage.service';
 import {
   ClickKind,
   ClickSoundId,
+  DRUM_VOICES,
+  DrumPattern,
+  DrumVoice,
   GroupingPreset,
   MetronomeState,
   parseTimeSignature,
@@ -16,12 +19,16 @@ import {
 } from './metronome.models';
 import {
   advanceStep,
+  cloneDrumPattern,
   clampBpm,
   computeAccentBeats,
+  defaultDrumPattern,
   defaultGrouping,
   defaultPattern,
+  drumStepHasVoices,
   isValidSubdivision,
   lastDueStep,
+  normalizeDrumPattern,
   normalizePattern,
   stepDurationSec,
   uid,
@@ -136,9 +143,11 @@ const CLOCK_STALL_MS = 1500;
 export class MetronomeService {
   private readonly stateSubject: BehaviorSubject<MetronomeState>;
   private readonly patternSubject: BehaviorSubject<boolean[][]>;
+  private readonly drumPatternSubject: BehaviorSubject<DrumPattern>;
 
   readonly state$: Observable<MetronomeState>;
   readonly pattern$: Observable<boolean[][]>;
+  readonly drumPattern$: Observable<DrumPattern>;
 
   private readonly audio = inject(MetronomeAudioService);
   private readonly storage = inject(MetronomeStorageService);
@@ -178,6 +187,8 @@ export class MetronomeService {
 
   // Pattern grid: pattern[beat][level] — true means the step sounds.
   private pattern: boolean[][] = [];
+  // Independent three-track drum pattern used while clickSound = drumkit.
+  private drumPattern: DrumPattern = { kick: [], snare: [], hihat: [] };
 
   // Stopwatch
   private stopwatchTimer: number | undefined;
@@ -193,6 +204,7 @@ export class MetronomeService {
     const levelsPerBeat = this.levelsPerBeatFor(settings.subdivision, denominator);
 
     this.pattern = defaultPattern(beatsPerBar, levelsPerBeat);
+    this.drumPattern = defaultDrumPattern(beatsPerBar, levelsPerBeat);
 
     this.stateSubject = new BehaviorSubject<MetronomeState>({
       isRunning: false,
@@ -211,8 +223,10 @@ export class MetronomeService {
       ...settings,
     });
     this.patternSubject = new BehaviorSubject<boolean[][]>(this.pattern);
+    this.drumPatternSubject = new BehaviorSubject<DrumPattern>(this.drumPattern);
     this.state$ = this.stateSubject.asObservable();
     this.pattern$ = this.patternSubject.asObservable();
+    this.drumPattern$ = this.drumPatternSubject.asObservable();
 
     this.audio.setVolume(settings.volume);
     this.audio.subscribeState(this.onAudioStateChange);
@@ -224,6 +238,10 @@ export class MetronomeService {
 
   getPattern(): boolean[][] {
     return this.patternSubject.value;
+  }
+
+  getDrumPattern(): DrumPattern {
+    return this.drumPattern;
   }
 
   // ============================================================
@@ -320,6 +338,8 @@ export class MetronomeService {
 
     this.pattern = defaultPattern(beatsPerBar, levelsPerBeat);
     this.patternSubject.next(this.pattern);
+    this.drumPattern = defaultDrumPattern(beatsPerBar, levelsPerBeat);
+    this.drumPatternSubject.next(this.drumPattern);
 
     this.patchState({
       timeSignature: signature,
@@ -346,6 +366,8 @@ export class MetronomeService {
     const levelsPerBeat = this.levelsPerBeatFor(subdivision, state.denominator);
     this.pattern = defaultPattern(state.beatsPerBar, levelsPerBeat);
     this.patternSubject.next(this.pattern);
+    this.drumPattern = defaultDrumPattern(state.beatsPerBar, levelsPerBeat);
+    this.drumPatternSubject.next(this.drumPattern);
 
     this.patchState({ subdivision, levelsPerBeat });
     this.persistSettings();
@@ -370,8 +392,14 @@ export class MetronomeService {
   }
 
   setClickSound(sound: ClickSoundId): void {
+    const wasDrumKit = this.getState().clickSound === 'drumkit';
     this.patchState({ clickSound: sound });
     this.persistSettings();
+    // Entering or leaving the drum sequencer changes the pattern language, so
+    // start the bar cleanly instead of letting queued tonal clicks mix with it.
+    if (wasDrumKit !== (sound === 'drumkit') && this.getState().isRunning) {
+      this.reanchorTransport(true);
+    }
   }
 
   setVolume(volume: number): void {
@@ -410,6 +438,19 @@ export class MetronomeService {
     this.patternSubject.next(this.pattern);
   }
 
+  /** Toggles one instrument on one step; the other drum tracks are untouched. */
+  toggleDrumCell(voice: DrumVoice, step: number): void {
+    const row = this.drumPattern[voice];
+    if (row?.[step] === undefined) {
+      return;
+    }
+    this.drumPattern = {
+      ...this.drumPattern,
+      [voice]: row.map((cell, index) => (index === step ? !cell : cell)),
+    };
+    this.drumPatternSubject.next(this.drumPattern);
+  }
+
   // ============================================================
   // Saved patterns
   // ============================================================
@@ -435,6 +476,7 @@ export class MetronomeService {
       groupingPreset: st.groupingPreset,
       clickSound: st.clickSound,
       pattern: this.pattern.map((row) => [...row]),
+      drumPattern: cloneDrumPattern(this.drumPattern),
     };
   }
 
@@ -461,6 +503,10 @@ export class MetronomeService {
 
     this.pattern = normalizePattern(pattern.pattern, beatsPerBar, levelsPerBeat);
     this.patternSubject.next(this.pattern);
+    this.drumPattern = pattern.drumPattern
+      ? normalizeDrumPattern(pattern.drumPattern, beatsPerBar, levelsPerBeat)
+      : defaultDrumPattern(beatsPerBar, levelsPerBeat);
+    this.drumPatternSubject.next(this.drumPattern);
 
     this.patchState({
       bpm: clampBpm(pattern.bpm),
@@ -640,7 +686,6 @@ export class MetronomeService {
 
   private scheduleStep(time: number): void {
     const st = this.getState();
-    const enabled = this.pattern[this.beatIndex]?.[this.levelIndex] ?? true;
 
     // Visual event is queued regardless of audibility so the highlight
     // always matches the clock.
@@ -653,6 +698,20 @@ export class MetronomeService {
       this.visualQueue.splice(0, this.visualQueue.length - MAX_VISUAL_EVENTS);
     }
 
+    if (st.clickSound === 'drumkit') {
+      const step = this.beatIndex * st.levelsPerBeat + this.levelIndex;
+      if (!drumStepHasVoices(this.drumPattern, step)) {
+        return;
+      }
+      for (const voice of DRUM_VOICES) {
+        if (this.drumPattern[voice][step]) {
+          this.audio.playDrumHit(time, voice, this.generation);
+        }
+      }
+      return;
+    }
+
+    const enabled = this.pattern[this.beatIndex]?.[this.levelIndex] ?? true;
     if (!enabled) {
       return;
     }
